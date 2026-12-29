@@ -30,7 +30,7 @@ type Timing struct {
 const (
 	ticks     = 25 // a second. Finer than anyone can notice.
 	farthest  = 90 // seconds to try in each direction
-	sureScore = 7.5
+	sureScore = 5  // in tests on real films, the right captions scored 5 to 9 and wrong ones up to 4
 )
 
 // voices is how much each tick sounds like talking: above 0 more than usual, below 0 less, exactly 0 unknown.
@@ -111,38 +111,63 @@ func align(v voices, cues []cue) (Timing, float64) {
 		from := c.start.Seconds()
 		spans = append(spans, span{from, from + math.Min(most, (c.end-c.start).Seconds())})
 	}
-	best, bestScore, bestClear := Timing{Scale: 1}, 0.0, 0.0
-	scores := make([]float64, 2*farthest*ticks+1)
-	for _, scale := range []float64{1, 24000. / 1001 / 25, 25 / (24000. / 1001), 24. / 25, 25. / 24, 24000. / 1001 / 24, 24 / (24000. / 1001)} {
-		var mean, spread float64
-		top := 0
+	// How well the captions fit at every shift from..to, in ticks.
+	fit := func(scale float64, from, to int) []float64 {
+		scores := make([]float64, to-from+1)
 		for o := range scores {
-			shift := o - farthest*ticks
 			sum, count := 0.0, 0
 			for _, s := range spans {
-				from := min(max(int(s.from*scale*ticks)+shift, 0), len(v))
-				to := min(max(int(s.to*scale*ticks)+shift, 0), len(v))
-				sum += sums[to] - sums[from]
-				count += int(known[to] - known[from])
+				a := min(max(int(s.from*scale*ticks)+from+o, 0), len(v))
+				b := min(max(int(s.to*scale*ticks)+from+o, 0), len(v))
+				sum += sums[b] - sums[a]
+				count += int(known[b] - known[a])
 			}
 			scores[o] = sum / math.Sqrt(float64(max(count, 20*ticks)))
-			mean += scores[o]
-			if scores[o] > scores[top] {
-				top = o
+		}
+		return scores
+	}
+	top := func(scores []float64) (at int) {
+		for i, s := range scores {
+			if s > scores[at] {
+				at = i
 			}
 		}
-		mean /= float64(len(scores))
+		return at
+	}
+
+	best, bestScore, bestClear := Timing{Scale: 1}, 0.0, 0.0
+	for _, scale := range []float64{1, 24000. / 1001 / 25, 25 / (24000. / 1001), 24. / 25, 25. / 24, 24000. / 1001 / 24, 24 / (24000. / 1001)} {
+		scores := fit(scale, -farthest*ticks, farthest*ticks)
+		at, mean, spread := top(scores), 0.0, 0.0
 		for _, s := range scores {
-			spread += (s - mean) * (s - mean)
+			mean += s / float64(len(scores))
 		}
-		clear := (scores[top] - mean) / (math.Sqrt(spread/float64(len(scores))) + 1e-9)
-		score := scores[top]
+		for _, s := range scores {
+			spread += (s - mean) * (s - mean) / float64(len(scores))
+		}
+		score := scores[at]
 		if scale != 1 {
 			score *= 0.92 // only with good reason
 		}
 		if score > bestScore {
-			bestScore, bestClear = score, clear
-			best = Timing{Scale: scale, Shift: float64(top-farthest*ticks) / ticks}
+			bestScore, bestClear = score, (scores[at]-mean)/(math.Sqrt(spread)+1e-9)
+			best = Timing{Scale: scale, Shift: float64(at)/ticks - farthest}
+		}
+	}
+
+	// Two mix-ups at once, or an odd transfer, leave a slow drift. Try speeds close to the best one, turning around
+	// the middle of the movie.
+	if bestScore > 0 && len(spans) > 0 {
+		coarse, middle := best, spans[len(spans)/2].from
+		most := fit(best.Scale, int(best.Shift*ticks), int(best.Shift*ticks))[0] * 1.015
+		for k := -30; k <= 30; k++ {
+			scale := coarse.Scale * (1 + float64(k)*0.00005)
+			from := int((coarse.Shift+(coarse.Scale-scale)*middle)*ticks) - 5*ticks
+			scores := fit(scale, from, from+10*ticks)
+			if at := top(scores); scores[at] > most {
+				most = scores[at]
+				best = Timing{Scale: scale, Shift: float64(from+at) / ticks}
+			}
 		}
 	}
 	return best, bestClear

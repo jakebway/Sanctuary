@@ -16,10 +16,10 @@ jobs:
       - name: Fetch films
         run: |
           mkdir -p /tmp/lab && cd /tmp/lab
-          s16() { ffmpeg -v error -y -i "$1" -vn -ac 1 -ar 8000 -f s16le "$2.s16" && ls -l "$2.s16"; }
+          s16() { ffmpeg -nostdin -v error -y -i "$1" -vn -ac 1 -ar 8000 -f s16le "$2.s16" && ls -l "$2.s16"; }
           curl -fsSL -m 200 -o tos.mov https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov && s16 tos.mov tos
           curl -fsSL -m 60 -o tos.srt https://download.blender.org/demo/movies/ToS/subtitles/TOS-en.srt || true
-          curl -fsSL -m 200 -o sintel.mkv https://download.blender.org/durian/movies/Sintel.2010.720p.mkv && s16 sintel.mkv sintel && ffmpeg -v error -y -i sintel.mkv -map 0:s:m:language:eng sintel.srt || true
+          curl -fsSL -m 200 -o sintel.mkv https://download.blender.org/durian/movies/Sintel.2010.720p.mkv && s16 sintel.mkv sintel && ffmpeg -nostdin -v error -y -i sintel.mkv -map 0:s:m:language:eng sintel.srt || true
           cat > ia.py <<'P'
           import json,urllib.request,urllib.parse,sys
           for name,q in (("living","night of the living dead 1968"),("charade","charade 1963"),("friday","his girl friday 1940")):
