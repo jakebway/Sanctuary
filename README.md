@@ -10,7 +10,7 @@ Movies and music stay on the phone. Watch them from any web browser, anywhere.</
 ## Set up
 
 1. Download `Sanctuary.ipa` from [Releases](https://github.com/jakebway/Sanctuary/releases/latest) and install it with FlareStore.
-2. Open Sanctuary and add a movie or song.
+2. Open Sanctuary and tap **Media +** to add a movie or song.
 3. Tap **Turn on** and follow the two short steps. The first signs you in to Tailscale, a free service that gives the phone its web address.
 4. Open that address on any other device and type the password shown in the app.
 
@@ -23,7 +23,8 @@ Movies and music stay on the phone. Watch them from any web browser, anywhere.</
 | Connections die when the phone changes networks or gets paused | It notices, rebuilds the connection, and logs every gap under **Keep it running**. |
 | Browsers refuse MKV files and Dolby sound | The browser watching the video repackages it on the fly. The phone only sends the file. |
 | A phone's upload is slow | The website downloads over five connections at once and can switch to a smaller copy of a video. See [docs/speed.md](docs/speed.md). |
-| Captions come in many forms | It reads them from inside MKV and MP4 files, from files next to the movie, or from files you add on the website. It can also find them online by itself, or let you browse them. |
+| Captions come in many forms | It reads them from inside MKV and MP4 files, from files next to the movie, or from files you add on the website. It can also find them online by itself, or let you browse them. They're saved in the **Captions** folder in the Files app, and every device shows the same ones. Only the title and a fingerprint of the file are sent. |
+| Captions are often out of sync | It listens for when people talk and lines the captions up with the voices, on the phone. This can't hear DTS or TrueHD sound. |
 | The address is public | Nothing shows without the password. Guessing is limited, and changing the password signs everyone out. |
 
 ## What's where
@@ -40,4 +41,6 @@ To try the website on a computer: `cd Engine && go run ./cmd/dev FOLDER PASSWORD
 
 [Tailscale](https://github.com/tailscale/tailscale) (BSD-3-Clause), [Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0),
 [OpenSubtitles](https://www.opensubtitles.com) captions and title lookup through [Stremio](https://www.stremio.com)'s public add-ons,
+[ffsubsync](https://github.com/smacke/ffsubsync) (MIT) for its way of syncing captions,
+the [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Figtree](https://github.com/erikdkennedy/figtree) fonts (OFL),
 and [nothering](https://github.com/devxoul/nothering) (MIT) for its approach to staying alive in the background.

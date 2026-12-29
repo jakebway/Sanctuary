@@ -7,25 +7,26 @@ struct LibraryView: View {
     @State private var naming: MediaItem?
     @State private var name = ""
 
-    var body: some View {
-        Text("Your library").font(.title2.bold()).padding(.top, 8)
-        Menu {
-            Button { library.pickFiles() } label: { Label("From Files", systemImage: "folder") }
-            Button { library.pickPhotos() } label: { Label("Videos from Photos", systemImage: "photo.on.rectangle") }
-        } label: {
-            Label(library.adding ? "Adding..." : "Add movies or music", systemImage: "plus")
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(Theme.accent.opacity(0.2), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-        }
-        .disabled(library.adding)
+    private var videos: [MediaItem] { library.items.filter(\.isVideo) }
+    private var songs: [MediaItem] { library.items.filter { !$0.isVideo } }
 
-        if library.items.isEmpty {
-            Text("Nothing here yet. You can also drop things into the Sanctuary folder in the Files app.")
-                .foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
-        }
-        LazyVStack(spacing: 4) {
-            ForEach(library.items) { row($0) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Text("Library").font(.heading(30, .title)).kerning(-0.4)
+                Spacer()
+                addButton
+            }
+            if library.items.isEmpty {
+                Text("Your movies and music will show up here.").foregroundStyle(Theme.quiet)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14, alignment: .top)], alignment: .leading, spacing: 20) {
+                ForEach(videos) { tile($0) }
+            }
+            if !songs.isEmpty {
+                Text("Music").font(.heading(22, .title3)).padding(.top, 6)
+                LazyVStack(spacing: 0) { ForEach(songs) { song($0) } }
+            }
         }
         .confirmationDialog("Delete \u{201C}\(doomed?.title ?? "")\u{201D} from this iPhone?", isPresented: deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { if let doomed { library.delete(doomed) } }
@@ -41,59 +42,92 @@ struct LibraryView: View {
         }
     }
 
+    private var addButton: some View {
+        Menu {
+            Button { library.pickFiles() } label: { Label("Files", systemImage: "folder") }
+            Button { library.pickPhotos() } label: { Label("Photos", systemImage: "photo.on.rectangle") }
+        } label: {
+            HStack(spacing: 7) {
+                Text(library.adding ? "Adding" : "Media")
+                if library.adding { ProgressView().controlSize(.small).tint(Theme.onAccent) } else { Image(systemName: "plus").font(.system(size: 15, weight: .heavy)) }
+            }
+            .font(.heading(17, .headline))
+            .foregroundStyle(Theme.onAccent)
+            .padding(.horizontal, 18)
+            .frame(minHeight: 44)
+            .background(Theme.accent, in: Capsule())
+        }
+        .disabled(library.adding)
+        .accessibilityLabel(library.adding ? "Adding media" : "Add media")
+    }
+
     private var deleting: Binding<Bool> { Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }) }
 
-    private func row(_ item: MediaItem) -> some View {
-        HStack(spacing: 12) {
-            cover(item)
-                .frame(width: 84, height: 48)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).font(.body.weight(.medium)).lineLimit(2)
-                if let done = maker.progress[item.id] {
-                    ProgressView(value: done) { Text(done > 0 ? "Making a smaller copy" : "Waiting to make a smaller copy").font(.footnote) }
-                } else {
-                    Text(detail(item)).font(.footnote).foregroundStyle(Theme.quiet)
+    private func tile(_ item: MediaItem) -> some View {
+        Menu { choices(item) } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                cover(item)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.08)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title).font(.text(16, .semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                    detail(item)
                 }
             }
-            Spacer(minLength: 0)
-            Menu {
-                Button { name = item.title; naming = item } label: { Label("Rename", systemImage: "pencil") }
-                if item.isVideo { smallCopy(item) }
-                Button(role: .destructive) { doomed = item } label: { Label("Delete", systemImage: "trash") }
-            } label: {
-                Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(item.title), options")
+    }
+
+    private func song(_ item: MediaItem) -> some View {
+        Menu { choices(item) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "music.note").foregroundStyle(Theme.accent).frame(width: 24)
+                Text(item.title).lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "ellipsis").foregroundStyle(Theme.quiet)
             }
-            .accessibilityLabel("Options for \(item.title)")
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, 4)
+        .buttonStyle(.plain)
     }
 
-    private func detail(_ item: MediaItem) -> String {
-        let size = ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file)
-        guard item.small > 0 else { return "\(item.ext.uppercased()), \(size)" }
-        return "\(item.ext.uppercased()), \(size) + \(ByteCountFormatter.string(fromByteCount: item.small, countStyle: .file)) smaller copy"
-    }
-
-    @ViewBuilder private func smallCopy(_ item: MediaItem) -> some View {
-        if maker.progress[item.id] != nil {
-            Button { maker.cancel(item) } label: { Label("Stop making the smaller copy", systemImage: "xmark") }
-        } else if item.small > 0 {
-            Button { library.deleteSmall(item) } label: { Label("Delete the smaller copy", systemImage: "arrow.uturn.backward") }
+    @ViewBuilder private func detail(_ item: MediaItem) -> some View {
+        if let done = maker.progress[item.id] {
+            ProgressView(value: done).tint(Theme.accent)
+            Text(done > 0 ? "Making a smaller copy" : "Waiting").font(.text(13, .medium, .footnote)).foregroundStyle(Theme.quiet)
         } else {
-            Button { maker.make(item) } label: { Label("Make a smaller copy", systemImage: "arrow.down.right.and.arrow.up.left") }
+            Text(size(item.size) + (item.small > 0 ? " + \(size(item.small)) copy" : ""))
+                .font(.text(13, .medium, .footnote)).foregroundStyle(Theme.quiet)
         }
+    }
+
+    private func size(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+
+    @ViewBuilder private func choices(_ item: MediaItem) -> some View {
+        Button { name = item.title; naming = item } label: { Label("Rename", systemImage: "pencil") }
+        if item.isVideo {
+            if maker.progress[item.id] != nil {
+                Button { maker.cancel(item) } label: { Label("Stop making the smaller copy", systemImage: "xmark") }
+            } else if item.small > 0 {
+                Button { library.deleteSmall(item) } label: { Label("Delete the smaller copy", systemImage: "arrow.uturn.backward") }
+            } else {
+                Button { maker.make(item) } label: { Label("Make a smaller copy", systemImage: "arrow.down.right.and.arrow.up.left") }
+            }
+        }
+        Button(role: .destructive) { doomed = item } label: { Label("Delete", systemImage: "trash") }
     }
 
     @ViewBuilder private func cover(_ item: MediaItem) -> some View {
         if item.art, let image = UIImage(contentsOfFile: Paths.art.appendingPathComponent(item.id + ".jpg").path) {
             Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped()
         } else {
-            ZStack {
-                Theme.card
-                Image(systemName: item.isVideo ? "film" : "music.note").foregroundStyle(Theme.accent)
-            }
+            LinearGradient(colors: [Theme.accent.opacity(0.45), Theme.card], startPoint: .topLeading, endPoint: .bottomTrailing)
+                .overlay { Text(String(item.title.prefix(1)).uppercased()).font(.heading(40, .largeTitle)).foregroundStyle(.white.opacity(0.75)) }
         }
     }
 }

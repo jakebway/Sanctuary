@@ -26,6 +26,25 @@ export const saved = {
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private window */ } },
 };
 
+/** Caption choices. The iPhone keeps them, so they're the same on every device. This browser has a copy. */
+let sending = Promise.resolve();
+const send = (some) => { sending = sending.then(() => api('/api/choices', { json: some })).catch((error) => console.info('Not saved on the iPhone:', error)); };
+export const choices = {
+  get: saved.get,
+  set(key, value) { saved.set(key, value); send({ [key]: value }); },
+  async load() {
+    await sending;
+    const all = await api('/api/choices').catch(() => null);
+    if (!all) return;
+    const mine = {};
+    try { for (const key of Object.keys(localStorage)) if (key.startsWith('caption-')) mine[key] = saved.get(key, null); } catch { /* private window */ }
+    // The first device brings its choices along. After that, the iPhone's count.
+    if (!Object.keys(all).length) { if (Object.keys(mine).length) send(mine); return; }
+    for (const key of Object.keys(mine)) if (!(key in all)) localStorage.removeItem(key);
+    for (const [key, value] of Object.entries(all)) saved.set(key, value);
+  },
+};
+
 export const size = (bytes) => bytes > 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 export function spoken(seconds) {
   const h = Math.floor(seconds / 3600), m = Math.round(seconds % 3600 / 60);

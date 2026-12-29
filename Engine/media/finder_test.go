@@ -153,9 +153,9 @@ func TestRealServices(t *testing.T) {
 			t.Logf("WARNING %s: %v", title, err)
 			continue
 		}
-		vtt, err := toVTT(data)
-		t.Logf("%s: %s (%s), %d captions, first: %+v, %d bytes of text, %v", title, m.Name, m.Year, len(list), list[0], len(vtt), err)
-		if err != nil {
+		cues := parseCues(data)
+		t.Logf("%s: %s (%s), %d captions, first: %+v, %d lines", title, m.Name, m.Year, len(list), list[0], len(cues))
+		if len(cues) == 0 {
 			t.Logf("WARNING %s: unreadable", title)
 		}
 	}

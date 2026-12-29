@@ -8,7 +8,9 @@ struct SanctuaryApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
+        Font.loadOurs()
         Paths.prepare()
+        Ear.lend()
         // Also runs when iOS starts the app quietly in the background, so the server comes back by itself.
         ServerController.shared.restore()
     }

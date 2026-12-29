@@ -53,7 +53,8 @@ final class LibraryStore: ObservableObject {
         do {
             try FileManager.default.removeItem(at: Paths.media.appendingPathComponent(item.file))
             for extra in [Paths.art.appendingPathComponent(item.id + ".jpg"), Paths.small.appendingPathComponent(item.id + ".mp4"),
-                          Paths.state.appendingPathComponent("captions/" + item.id)] {
+                          Paths.state.appendingPathComponent("captions/" + item.id),
+                          Paths.media.appendingPathComponent("Captions/" + item.file)] {
                 try? FileManager.default.removeItem(at: extra)
             }
             Engine.rename(item.id, to: "")

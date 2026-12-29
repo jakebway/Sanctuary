@@ -55,9 +55,11 @@ type Node struct {
 	done chan struct{}
 }
 
-func Start(c media.Config) *Node {
+// ear lets auto sync listen to movies. It may be nil.
+func Start(c media.Config, ear media.Ear) *Node {
 	ctx, cancel := context.WithCancel(context.Background())
 	n := &Node{site: media.New(c), state: filepath.Join(c.StateDir, "network"), stop: cancel, done: make(chan struct{})}
+	n.site.Ear = ear
 	n.set("starting", "", "")
 	go n.loop(ctx)
 	return n

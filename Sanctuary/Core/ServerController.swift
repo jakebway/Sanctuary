@@ -41,7 +41,6 @@ final class ServerController: ObservableObject {
         network.start(queue: DispatchQueue(label: "sanctuary.network"))
     }
 
-    var hasBeenOnline: Bool { saved.bool(forKey: "hasBeenOnline") }
 
     // MARK: On and off
 
@@ -123,14 +122,9 @@ final class ServerController: ObservableObject {
             let new = await Engine.status()
             asking = false
             guard isOn else { return }
-            if new.phase != status.phase { phaseChanged(to: new.phase) }
+            if new.phase != status.phase { Presenter.closeWeb() } // that setup step is finished
             status = new
         }
-    }
-
-    private func phaseChanged(to phase: EngineStatus.Phase) {
-        Presenter.closeWeb() // that setup step is finished
-        if phase == .online { saved.set(true, forKey: "hasBeenOnline") }
     }
 
     private func note(since beat: Date, closed: Bool) {

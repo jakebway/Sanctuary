@@ -158,7 +158,7 @@ video.addEventListener('waiting', () => {
     tip('The connection is slow, so this is now the smaller copy.');
     start(video.currentTime);
   } else if (stalls === 2) {
-    tip('This video needs a faster connection. In the Sanctuary app, tap ... beside it, then Make a smaller copy.');
+    tip('This video needs a faster connection. In the Sanctuary app, tap it, then Make a smaller copy.');
   }
 });
 for (const event of ['playing', 'canplay']) video.addEventListener(event, spinner);
@@ -302,7 +302,7 @@ function qualityMenu() {
   const rows = [make('h3', '', 'Quality'), choice('auto', 'Automatic', 'Best picture this connection can carry')];
   rows.push(choice('full', 'Original', rate(item.size)));
   if (item.small) rows.push(choice('small', 'Smaller copy', rate(item.small)));
-  else rows.push(make('p', 'quiet', 'For slow connections, the Sanctuary app can make a smaller copy: tap ... beside the video.'));
+  else rows.push(make('p', 'quiet', 'For slow connections, the Sanctuary app can make a smaller copy: tap the video there.'));
   const speed = feed?.speed() || saved.get('speed', 0);
   if (speed) rows.push(make('p', 'quiet', `Your connection lately: about ${speed.toFixed(speed < 10 ? 1 : 0)} Mbps`));
   panel.replaceChildren(...rows);

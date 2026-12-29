@@ -1,3 +1,4 @@
+import CoreText
 import PhotosUI
 import SafariServices
 import SwiftUI
@@ -11,6 +12,23 @@ enum Theme {
     static let quiet = Color(white: 0.66)
     static let good = Color(red: 0.36, green: 0.84, blue: 0.52)
     static let warn = Color(red: 1.0, green: 0.76, blue: 0.35)
+}
+
+/// Bricolage Grotesque for titles and Figtree for everything else. Both grow with the text size set in iOS.
+extension Font {
+    static func heading(_ size: CGFloat, _ style: Font.TextStyle) -> Font { .custom("BricolageGrotesque-Bold", size: size, relativeTo: style) }
+
+    static func text(_ size: CGFloat, _ weight: Font.Weight = .medium, _ style: Font.TextStyle = .body) -> Font {
+        .custom(weight == .bold ? "Figtree-Bold" : weight == .semibold ? "Figtree-SemiBold" : "Figtree-Medium", size: size, relativeTo: style)
+    }
+
+    /// Call once at launch.
+    static func loadOurs() {
+        let folders = [nil, "Fonts"] as [String?]
+        for file in folders.flatMap({ Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: $0) ?? [] }) {
+            CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
+        }
+    }
 }
 
 enum Paths {

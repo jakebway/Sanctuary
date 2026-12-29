@@ -15,7 +15,7 @@ func TestReachesSignIn(t *testing.T) {
 	if os.Getenv("CI") == "" {
 		t.Skip("needs the internet")
 	}
-	n := Start(media.Config{MediaDir: t.TempDir(), StateDir: t.TempDir(), Password: "x", Secret: "x"})
+	n := Start(media.Config{MediaDir: t.TempDir(), StateDir: t.TempDir(), Password: "x", Secret: "x"}, nil)
 	defer n.Stop()
 	for range 60 {
 		st := n.Status()

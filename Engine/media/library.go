@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -172,7 +173,17 @@ func sizeOf(path string) int64 {
 }
 
 // cleanTitle turns "My.Home_Movie" into "My Home Movie".
+// It also drops labels such as "1080p", and writes years and episodes the usual way.
 func cleanTitle(s string) string {
+	if g := guessFrom(s); g.name != "" && (labels.MatchString(strings.ReplaceAll(s, "_", " ")) || g.episode > 0) {
+		if g.episode > 0 {
+			return fmt.Sprintf("%s S%02dE%02d", g.name, g.season, g.episode)
+		}
+		if g.year > 0 {
+			return fmt.Sprintf("%s (%d)", g.name, g.year)
+		}
+		return g.name
+	}
 	if !strings.Contains(s, " ") {
 		s = strings.NewReplacer(".", " ", "_", " ").Replace(s)
 	}

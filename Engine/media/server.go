@@ -38,6 +38,7 @@ type Config struct {
 type Server struct {
 	Library *Library
 	Finder  *Finder
+	Ear     Ear // nil if there's nothing to listen with
 
 	gate     gate
 	mux      *http.ServeMux
@@ -50,7 +51,16 @@ type Server struct {
 	tracks     sync.Map   // file -> captions found inside it
 	extracting sync.Mutex // held while pulling captions out of a movie
 
-	matchMu sync.Mutex
+	matchMu   sync.Mutex
+	timingMu  sync.Mutex
+	keeping   sync.Mutex // captions files
+	choicesMu sync.Mutex
+	voicesMu  sync.Mutex // held while listening, since once is work enough
+	heard     struct {   // the last movie listened to
+		key string
+		v   voices
+		err error
+	}
 
 	posMu     sync.Mutex
 	positions map[string]Position
@@ -78,6 +88,7 @@ func New(c Config) *Server {
 		positions: map[string]Position{},
 	}
 	s.gate.set(c.Secret, c.Password)
+	tidyScratch(c.StateDir)
 	readJSON(s.positionsFile(), &s.positions)
 	if s.positions == nil {
 		s.positions = map[string]Position{}
@@ -91,11 +102,15 @@ func New(c Config) *Server {
 	s.mux.HandleFunc("POST /api/position/{id}", s.members(s.savePosition))
 	s.mux.HandleFunc("POST /api/rename/{id}", s.members(s.rename))
 	s.mux.HandleFunc("POST /api/art/{id}", s.members(s.addArt))
+	s.mux.HandleFunc("GET /api/choices", s.members(s.choices))
+	s.mux.HandleFunc("POST /api/choices", s.members(s.choose))
 	s.mux.HandleFunc("GET /api/captions/{id}", s.members(s.listCaptions))
 	s.mux.HandleFunc("POST /api/captions/{id}", s.members(s.addCaption))
 	s.mux.HandleFunc("DELETE /api/captions/{id}/{key}", s.members(s.deleteCaption))
 	s.mux.HandleFunc("GET /api/online/{id}", s.members(s.onlineCaptions))
 	s.mux.HandleFunc("POST /api/online/{id}/{online}", s.members(s.attach))
+	s.mux.HandleFunc("POST /api/sync/{id}/{key}", s.members(s.sync))
+	s.mux.HandleFunc("DELETE /api/sync/{id}/{key}", s.members(s.unsync))
 	s.mux.HandleFunc("GET /api/titles", s.members(s.searchTitles))
 	s.mux.HandleFunc("POST /api/match/{id}", s.members(s.setMatch))
 	s.mux.HandleFunc("GET /captions/{id}/{key}", s.members(s.getCaption))
@@ -131,6 +146,8 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request) {
 			p.kind = "text/css; charset=utf-8"
 		case ".html":
 			p.kind = "text/html; charset=utf-8"
+		case ".woff2":
+			p.kind = "font/woff2"
 		}
 		var squeezed bytes.Buffer
 		z, _ := gzip.NewWriterLevel(&squeezed, gzip.BestCompression)
@@ -146,7 +163,7 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", p.kind)
 	h.Set("ETag", p.tag)
 	h.Set("Vary", "Accept-Encoding")
-	if strings.HasPrefix(name, "player/") && name != "player/player.js" {
+	if strings.HasPrefix(name, "fonts/") || strings.HasPrefix(name, "player/") && name != "player/player.js" {
 		h.Set("Cache-Control", "public, max-age=31536000, immutable") // their names change whenever they do
 	}
 	if r.Header.Get("If-None-Match") == p.tag {

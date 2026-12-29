@@ -54,7 +54,7 @@ function draw() {
 
   if (!match.length) {
     shelves.append(make('h2', '', find ? 'Nothing found' : 'Nothing here yet'),
-      make('p', 'quiet', find ? 'Try a different word.' : 'Open Sanctuary on your iPhone and tap Add movies or music. They show up here right away.'));
+      make('p', 'quiet', find ? 'Try a different word.' : 'Open Sanctuary on your iPhone and tap Media. What you add shows up here right away.'));
   }
 }
 

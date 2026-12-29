@@ -469,12 +469,12 @@ func (s *Server) attach(w http.ResponseWriter, r *http.Request) {
 			trouble(w, err)
 			return
 		}
-		text, err := toVTT(data)
-		if err != nil {
+		cues := parseCues(data)
+		if len(cues) == 0 {
 			http.Error(w, "That one is empty or broken. Try another.", http.StatusUnprocessableEntity)
 			return
 		}
-		key, err := s.keepCaption(it.ID, "found-", o.Release, o.Lang, text)
+		key, err := s.keepCaption(it, online+o.Release, o.Lang, cues)
 		if err != nil {
 			http.Error(w, "The iPhone couldn't save it.", http.StatusInternalServerError)
 			return

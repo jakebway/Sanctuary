@@ -160,7 +160,19 @@ func TestCaptionFiles(t *testing.T) {
 	if v := text(ask(s, "GET", "/captions/"+id+"/"+list[1].Key, "", c)); strings.Contains(v, "<script") || !strings.Contains(v, "Oui") {
 		t.Errorf("got %q", v)
 	}
+	if got, _ := filepath.Glob(filepath.Join(l.MediaDir, "Captions", filepath.FromSlash(l.Items()[0].File), "*.srt")); len(got) != 1 {
+		t.Errorf("not in the Captions folder: %v", got)
+	}
+	ask(s, "POST", "/api/captions/"+id+"?name=..%2F..%2FMy%20French.srt", "1\n00:00:01,000 --> 00:00:02,000\nNon & oui\n", c)
+	list = captionList(t, s, id, c)
+	if len(list) != 3 {
+		t.Fatalf("captions with the same name replaced each other: %+v", list)
+	}
+	ask(s, "DELETE", "/api/captions/"+id+"/"+list[2].Key, "", c)
 	ask(s, "DELETE", "/api/captions/"+id+"/"+list[1].Key, "", c)
+	if _, err := os.Stat(filepath.Join(l.MediaDir, "Captions")); err == nil {
+		t.Error("left an empty folder behind")
+	}
 	if list = captionList(t, s, id, c); len(list) != 1 {
 		t.Errorf("not deleted: %+v", list)
 	}
@@ -216,9 +228,24 @@ func TestDamagedMoviesDontCrash(t *testing.T) {
 }
 
 func TestOldEncodings(t *testing.T) {
-	v, err := toVTT([]byte("1\n00:00:01,000 --> 00:00:02,000\ncaf\xe9\n"))
-	if err != nil || !strings.Contains(v, "café") {
-		t.Errorf("%v %q", err, v)
+	v := writeVTT(parseCues([]byte("1\n00:00:01,000 --> 00:00:02,000\ncaf\xe9\n")))
+	if !strings.Contains(v, "café") {
+		t.Errorf("%q", v)
+	}
+}
+
+func TestTidyTitles(t *testing.T) {
+	for in, want := range map[string]string{
+		"You Can See Everything_1080p":     "You Can See Everything",
+		"Big.Buck.Bunny.2008.1080p.BluRay": "Big Buck Bunny (2008)",
+		"The.Office.S02E03.720p.WEB":       "The Office S02E03",
+		"My.Home_Movie":                    "My Home Movie",
+		"Beach day 2019":                   "Beach day 2019",
+		"1080p":                            "1080p",
+	} {
+		if got := cleanTitle(in); got != want {
+			t.Errorf("%q became %q, want %q", in, got, want)
+		}
 	}
 }
 
@@ -259,5 +286,35 @@ func TestSmallCopyAndArt(t *testing.T) {
 	}
 	if !l.Items()[0].Art {
 		t.Error("picture not kept")
+	}
+}
+
+func TestOldCaptionsMoveToTheLibrary(t *testing.T) {
+	s, l := setup(t)
+	id, c := l.Items()[0].ID, signIn(t, s)
+	os.MkdirAll(s.cacheDir(id), 0o700)
+	os.WriteFile(filepath.Join(s.cacheDir(id), "found-A%2FB.eng.vtt"), []byte("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello &amp; bye\n"), 0o600)
+	list := captionList(t, s, id, c)
+	if len(list) != 2 || list[1].Source != "found" || list[1].Lang != "eng" || list[1].Name != "A B" {
+		t.Fatalf("got %+v", list)
+	}
+	if v := text(ask(s, "GET", "/captions/"+id+"/"+list[1].Key, "", c)); !strings.Contains(v, "Hello &amp; bye") {
+		t.Errorf("got %q", v)
+	}
+}
+
+func TestChoicesAreShared(t *testing.T) {
+	s, _ := setup(t)
+	c := signIn(t, s)
+	if ask(s, "GET", "/api/choices", "", nil).StatusCode != 401 {
+		t.Error("strangers can read choices")
+	}
+	ask(s, "POST", "/api/choices", `{"caption-auto":true,"caption-language":"fr"}`, c)
+	ask(s, "POST", "/api/choices", `{"caption-language":null,"caption-look":{"size":1.2}}`, c)
+	if got := strings.TrimSpace(text(ask(s, "GET", "/api/choices", "", c))); got != `{"caption-auto":true,"caption-look":{"size":1.2}}` {
+		t.Errorf("got %s", got)
+	}
+	if ask(s, "POST", "/api/choices", `{"password":"x"}`, c).StatusCode != 400 {
+		t.Error("stored something else")
 	}
 }

@@ -39,7 +39,7 @@ func SanctuaryStart(config *C.char) {
 	mu.Lock()
 	defer mu.Unlock()
 	if current == nil {
-		current = node.Start(c)
+		current = node.Start(c, listenTo)
 	}
 }
 
