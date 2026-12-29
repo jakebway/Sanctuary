@@ -24,6 +24,9 @@ import (
 
 func init() {
 	envknob.SetNoLogsNoSupport() // don't send diagnostic logs to Tailscale
+	// Recover from lost packets the modern way. Tailscale leaves it off because it can stumble on some networks, but
+	// sending over a simulated cellular link was up to twice as fast with it (see docs/speed.md).
+	envknob.Setenv("TS_NETSTACK_ENABLE_RACK", "true")
 }
 
 // Status is what the app shows. Phase is one of: off, starting, signin, approve, enable, certificate, online, retrying.

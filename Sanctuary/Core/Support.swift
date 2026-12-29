@@ -20,17 +20,18 @@ enum Paths {
         .appendingPathComponent("Sanctuary", isDirectory: true)
     static let state = support.appendingPathComponent("State", isDirectory: true)
     static let art = support.appendingPathComponent("Covers", isDirectory: true)
+    static let small = support.appendingPathComponent("Small", isDirectory: true)
     static var movies: URL { media.appendingPathComponent("Movies", isDirectory: true) }
     static var music: URL { media.appendingPathComponent("Music", isDirectory: true) }
 
     static func prepare() {
-        for folder in [movies, music, state, art] {
+        for folder in [movies, music, state, art, small] {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
         // Big videos shouldn't fill up iCloud backups.
         var skip = URLResourceValues()
         skip.isExcludedFromBackup = true
-        for var folder in [movies, music, art] { try? folder.setResourceValues(skip) }
+        for var folder in [movies, music, art, small] { try? folder.setResourceValues(skip) }
     }
 
     /// "Movie.mp4", or "Movie (2).mp4" if that name is taken.

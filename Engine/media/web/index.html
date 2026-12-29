@@ -28,23 +28,57 @@
 
 <div id="home" hidden>
   <header>
-    <h1>Sanctuary</h1>
-    <input id="search" type="search" placeholder="Search" aria-label="Search">
-    <button id="speed">Test speed</button>
+    <h1><img src="icon.png" alt="" width="34" height="34">Sanctuary</h1>
+    <input id="search" type="search" placeholder="Search" aria-label="Search your library">
     <button id="logout">Sign out</button>
   </header>
   <p id="notice" role="status" hidden></p>
+  <section id="hero" hidden></section>
   <main id="shelves"></main>
 </div>
 
+<dialog id="details" aria-labelledby="details-title"></dialog>
+<dialog id="rename" aria-labelledby="rename-title">
+  <form method="dialog">
+    <h2 id="rename-title">Rename</h2>
+    <input id="rename-text" type="text" maxlength="200" aria-labelledby="rename-title">
+    <p class="quiet">Leave it empty to go back to the file's own name.</p>
+    <div class="row"><button class="primary" value="save">Save</button><button value="">Cancel</button></div>
+  </form>
+</dialog>
+
 <div id="theater" role="dialog" aria-modal="true" aria-label="Video player" hidden>
-  <div class="bar">
-    <button id="close">Close</button>
-    <span id="now-title"></span>
-    <a id="download" download>Download</a>
+  <video id="video" playsinline></video>
+  <div id="captions" aria-hidden="true"></div>
+  <div id="spinner" role="status" hidden><i></i><span></span></div>
+  <div id="controls">
+    <div class="top">
+      <button id="close" class="icon" aria-label="Back to library"></button>
+      <span id="now-title"></span>
+    </div>
+    <div class="bottom">
+      <p id="tip" role="status" hidden></p>
+      <div class="scrub">
+        <div id="loaded"></div>
+        <input id="seek" type="range" min="0" max="1000" value="0" step="any" aria-label="Position">
+        <output id="seek-time" hidden></output>
+      </div>
+      <div class="buttons">
+        <button id="play" class="icon" aria-label="Play"></button>
+        <button id="back10" class="icon" aria-label="Back 10 seconds"></button>
+        <button id="ahead10" class="icon" aria-label="Ahead 10 seconds"></button>
+        <button id="mute" class="icon" aria-label="Mute"></button>
+        <input id="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+        <span id="clock"></span>
+        <span class="space"></span>
+        <button id="cc" class="icon" aria-label="Captions" aria-expanded="false"></button>
+        <button id="quality" class="icon" aria-label="Quality" aria-expanded="false"></button>
+        <button id="full" class="icon" aria-label="Full screen"></button>
+      </div>
+    </div>
+    <div id="panel" hidden></div>
   </div>
-  <video id="video" controls playsinline></video>
-  <p id="theater-message" role="status"></p>
+  <input id="caption-file" type="file" accept=".srt,.vtt,.ass,.ssa" hidden>
 </div>
 
 <footer id="music" hidden>

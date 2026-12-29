@@ -12,7 +12,7 @@ import (
 
 func main() {
 	state, _ := os.MkdirTemp("", "sanctuary")
-	s := media.New(media.Config{MediaDir: os.Args[1], StateDir: state, Password: os.Args[2], Secret: "dev"})
+	s := media.New(media.Config{MediaDir: os.Args[1], ArtDir: state, SmallDir: state, StateDir: state, Password: os.Args[2], Secret: "dev"})
 	h := s.HTTPServer(func(c net.Conn) string { h, _, _ := net.SplitHostPort(c.RemoteAddr().String()); return h })
 	h.Addr = "127.0.0.1:8765"
 	fmt.Println("http://" + h.Addr)

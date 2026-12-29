@@ -2,7 +2,8 @@
 void SanctuaryStart(char *config);
 void SanctuaryStop(void);
 char *SanctuaryStatus(void);
-char *SanctuaryLibrary(char *mediaDir, char *artDir);
+char *SanctuaryLibrary(char *config);
+void SanctuaryRename(char *config, char *id, char *title);
 void SanctuarySetPassword(char *secret, char *password);
 void SanctuaryNetworkChanged(char *interfaceName);
 void SanctuaryReconnect(void);

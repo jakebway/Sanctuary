@@ -4,6 +4,7 @@ import SwiftUI
 struct SanctuaryApp: App {
     @StateObject private var server = ServerController.shared
     @StateObject private var library = LibraryStore.shared
+    @StateObject private var maker = SmallCopyMaker.shared
     @Environment(\.scenePhase) private var phase
 
     init() {
@@ -17,12 +18,13 @@ struct SanctuaryApp: App {
             HomeView()
                 .environmentObject(server)
                 .environmentObject(library)
+                .environmentObject(maker)
                 .tint(Theme.accent)
                 .preferredColorScheme(.dark)
                 .onOpenURL { library.add([$0], openedFromAnotherApp: true) }
                 .onChange(of: phase, initial: true) { _, new in
                     server.foreground = new == .active
-                    if new == .active { library.reload() }
+                    if new == .active { library.reload(); maker.carryOn() }
                 }
         }
     }

@@ -5,7 +5,9 @@ package media
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -23,8 +25,8 @@ type Item struct {
 	Ext    string `json:"ext"`
 	Size   int64  `json:"size"`
 	Added  int64  `json:"added"` // unix seconds
-	Subs   bool   `json:"subs"`
 	Art    bool   `json:"art"`
+	Small  int64  `json:"small"` // size of the smaller copy for slow connections, 0 if there is none
 }
 
 var kinds = map[string]string{
@@ -36,14 +38,11 @@ var kinds = map[string]string{
 
 // Library is the folder of media. Scans are cached for a few seconds.
 type Library struct {
-	Root   string // where the media files are
-	ArtDir string // <id>.jpg cover pictures made by the app
-
+	Config
 	mu      sync.Mutex
 	scanned time.Time
 	items   []Item
 	byID    map[string]Item
-	subs    map[string]string // id -> subtitle file
 }
 
 func itemID(rel string) string {
@@ -66,15 +65,7 @@ func (l *Library) find(id string) (Item, string, bool) {
 		l.scanLocked()
 	}
 	it, ok := l.byID[id]
-	return it, filepath.Join(l.Root, filepath.FromSlash(it.File)), ok
-}
-
-func (l *Library) subtitle(id string) (string, bool) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.scanLocked()
-	p, ok := l.subs[id]
-	return p, ok
+	return it, filepath.Join(l.MediaDir, filepath.FromSlash(it.File)), ok
 }
 
 // Refresh makes the next listing look at the disk again.
@@ -90,14 +81,14 @@ func (l *Library) scanLocked() {
 	}
 	l.items = []Item{}
 	l.byID = map[string]Item{}
-	l.subs = map[string]string{}
-	subFiles := map[string]string{} // path without extension -> subtitle file
-	filepath.WalkDir(l.Root, func(path string, d fs.DirEntry, err error) error {
+	titles := map[string]string{}
+	readJSON(l.titlesFile(), &titles)
+	filepath.WalkDir(l.MediaDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
 		name := d.Name()
-		if path != l.Root && strings.HasPrefix(name, ".") {
+		if path != l.MediaDir && strings.HasPrefix(name, ".") {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
@@ -107,17 +98,6 @@ func (l *Library) scanLocked() {
 			return nil
 		}
 		ext := strings.ToLower(filepath.Ext(name))
-		if ext == ".srt" || ext == ".vtt" {
-			stem := strings.TrimSuffix(path, filepath.Ext(path))
-			subFiles[strings.ToLower(stem)] = path
-			// "Movie.en.srt" belongs to "Movie.mp4" too
-			if lang := filepath.Ext(stem); len(lang) >= 3 && len(lang) <= 4 {
-				if key := strings.ToLower(strings.TrimSuffix(stem, lang)); subFiles[key] == "" {
-					subFiles[key] = path
-				}
-			}
-			return nil
-		}
 		kind, ok := kinds[ext]
 		if !ok {
 			return nil
@@ -126,7 +106,7 @@ func (l *Library) scanLocked() {
 		if err != nil {
 			return nil
 		}
-		rel, err := filepath.Rel(l.Root, path)
+		rel, err := filepath.Rel(l.MediaDir, path)
 		if err != nil {
 			return nil
 		}
@@ -135,26 +115,60 @@ func (l *Library) scanLocked() {
 		if folder == "." {
 			folder = ""
 		}
-		l.items = append(l.items, Item{
-			ID: itemID(rel), Title: cleanTitle(strings.TrimSuffix(name, filepath.Ext(name))), File: rel, Folder: folder,
-			Kind: kind, Ext: strings.TrimPrefix(ext, "."), Size: info.Size(), Added: info.ModTime().Unix(),
-			Art: l.ArtDir != "" && fileExists(filepath.Join(l.ArtDir, itemID(rel)+".jpg")),
-		})
+		id := itemID(rel)
+		it := Item{
+			ID: id, Title: titles[id], File: rel, Folder: folder, Kind: kind, Ext: strings.TrimPrefix(ext, "."),
+			Size: info.Size(), Added: info.ModTime().Unix(), Art: sizeOf(l.ArtFile(id)) > 0, Small: sizeOf(l.SmallFile(id)),
+		}
+		if it.Title == "" {
+			it.Title = cleanTitle(strings.TrimSuffix(name, filepath.Ext(name)))
+		}
+		l.items = append(l.items, it)
+		l.byID[id] = it
 		return nil
 	})
-	for i := range l.items {
-		it := &l.items[i]
-		full := filepath.Join(l.Root, filepath.FromSlash(it.File))
-		if p, ok := subFiles[strings.ToLower(strings.TrimSuffix(full, filepath.Ext(full)))]; ok {
-			it.Subs = true
-			l.subs[it.ID] = p
-		}
-		l.byID[it.ID] = *it
-	}
 	sort.SliceStable(l.items, func(i, j int) bool {
 		return strings.ToLower(l.items[i].Title) < strings.ToLower(l.items[j].Title)
 	})
 	l.scanned = time.Now()
+}
+
+// Rename changes the title people see. The file keeps its name, so covers, captions and watch positions stay attached.
+// An empty title goes back to the file's name.
+func (l *Library) Rename(id, title string) error {
+	if _, _, ok := l.find(id); !ok && title != "" {
+		return fs.ErrNotExist
+	}
+	title = strings.Join(strings.Fields(title), " ")
+	if runes := []rune(title); len(runes) > 200 {
+		title = string(runes[:200])
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	titles := map[string]string{}
+	readJSON(l.titlesFile(), &titles)
+	if title == "" {
+		delete(titles, id)
+	} else {
+		titles[id] = title
+	}
+	data, err := json.Marshal(titles)
+	if err != nil {
+		return err
+	}
+	l.scanned = time.Time{}
+	return writeFile(l.titlesFile(), data)
+}
+
+func (l *Library) titlesFile() string         { return filepath.Join(l.StateDir, "titles.json") }
+func (l *Library) ArtFile(id string) string   { return filepath.Join(l.ArtDir, id+".jpg") }
+func (l *Library) SmallFile(id string) string { return filepath.Join(l.SmallDir, id+".mp4") }
+
+func sizeOf(path string) int64 {
+	if info, err := os.Stat(path); err == nil {
+		return info.Size()
+	}
+	return 0
 }
 
 // cleanTitle turns "My.Home_Movie" into "My Home Movie".

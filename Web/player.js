@@ -1,53 +1,50 @@
-// Plays files that browsers normally refuse (mostly MKV, or videos with Dolby AC-3 sound).
-// The picture is NOT re-encoded: this browser repackages it piece by piece while you watch, so the phone
+// Plays videos, including ones browsers normally refuse (mostly MKV, or Dolby AC-3 sound), and loads them over several
+// connections at once (loader.js), which is much faster than a browser's own single one. The picture is NOT re-encoded: this browser repackages it piece by piece while you watch, so the phone
 // only has to send the file. Sound is converted here too, but only when the browser can't play it.
 import {
   ALL_FORMATS, AudioSampleSink, AudioSampleSource, canEncodeAudio, EncodedAudioPacketSource, EncodedPacketSink,
-  EncodedVideoPacketSource, Input, Mp4OutputFormat, Output, AppendOnlyStreamTarget, UrlSource,
+  EncodedVideoPacketSource, Input, Mp4OutputFormat, Output, AppendOnlyStreamTarget, CustomSource,
 } from 'mediabunny';
+import { Loader } from './loader.js';
 
-const AHEAD = 40;   // seconds to load ahead of what's being watched
+const AHEAD = 90;   // seconds to load ahead of what's being watched
 const BEHIND = 30;  // seconds to keep for rewinding
 
 const Media = globalThis.ManagedMediaSource ?? globalThis.MediaSource;
 
 export class CantPlay extends Error {}
 
-function open(url) {
-  return new Input({ formats: ALL_FORMATS, source: new UrlSource(url, { maxCacheSize: 24 * 1024 * 1024 }) });
-}
-
-/** For files the browser opens by itself: does it also understand the sound? (Chrome plays AC-3 files silently.) */
-export async function soundWorks(url, video) {
-  const input = open(url);
-  try {
-    const track = await input.getPrimaryAudioTrack();
-    if (!track) return true;
-    const name = await track.getCodecParameterString();
-    return !name || video.canPlayType(`video/mp4; codecs="${name}"`) !== '';
-  } finally {
-    input.dispose();
-  }
-}
+const dolby = () => import('@mediabunny/ac3');
+const aac = async () => (await canEncodeAudio('aac')) ? null : import('@mediabunny/aac-encoder');
 
 /** Starts playing url in the video element. Returns a function that stops it. */
 export async function play(video, url, startAt = 0) {
   if (!Media) throw new CantPlay('This browser is too old for this video. Try Chrome, Edge or Safari.');
-  const input = open(url);
+  const loader = new Loader(url);
+  const input = new Input({
+    formats: ALL_FORMATS,
+    source: new CustomSource({ getSize: () => loader.size(), read: (from, to) => loader.read(from, to), maxCacheSize: 8 * 1024 * 1024 }),
+  });
+  const giveUp = () => { input.dispose(); loader.stop(); };
   let vTrack, aTrack, duration;
   try {
     if (!(await input.canRead())) throw new CantPlay("Browsers can't open this kind of file. An MP4 or MKV version will work.");
-    [vTrack, aTrack, duration] = await Promise.all([input.getPrimaryVideoTrack(), input.getPrimaryAudioTrack(), input.computeDuration()]);
+    [vTrack, aTrack] = await Promise.all([input.getPrimaryVideoTrack(), input.getPrimaryAudioTrack()]);
     if (!vTrack) throw new CantPlay("There's no video in this file.");
+    // Phone videos filmed upright carry a "turn me" note that only the browser's own player follows everywhere.
+    if (await vTrack.getRotation()) throw new CantPlay('This video is stored sideways.');
+    // Get what Dolby sound needs while still looking through the file: together they're half a megabyte.
+    if (['ac3', 'eac3'].includes(await aTrack?.getCodec())) for (const helper of [dolby, aac]) helper().catch(() => {});
+    duration = (await input.getDurationFromMetadata()) || (await input.computeDuration());
   } catch (error) {
-    input.dispose();
+    giveUp();
     throw error;
   }
 
   const vName = await vTrack.getCodecParameterString();
   const vCodec = await vTrack.getCodec();
   if (!vName || !Media.isTypeSupported(`video/mp4; codecs="${vName}"`)) {
-    input.dispose();
+    giveUp();
     const kind = { hevc: 'HEVC (H.265)', av1: 'AV1', vp9: 'VP9' }[vCodec] ?? 'an uncommon format';
     throw new CantPlay(`This video uses ${kind}, which this browser can't show. ${vCodec === 'hevc' ? 'Safari on an iPhone, iPad or Mac usually can.' : 'Another browser might.'}`);
   }
@@ -57,9 +54,9 @@ export async function play(video, url, startAt = 0) {
     aName = await aTrack.getCodecParameterString();
     aCodec = await aTrack.getCodec();
     if (!aName || !Media.isTypeSupported(`video/mp4; codecs="${vName},${aName}"`)) {
-      if (aCodec === 'ac3' || aCodec === 'eac3') (await import('@mediabunny/ac3')).registerAc3Decoder();
+      if (aCodec === 'ac3' || aCodec === 'eac3') (await dolby()).registerAc3Decoder();
       if (await aTrack.canDecode()) {
-        if (!(await canEncodeAudio('aac'))) (await import('@mediabunny/aac-encoder')).registerAacEncoder();
+        if (!(await canEncodeAudio('aac'))) (await aac()).registerAacEncoder();
         convert = true;
         aName = 'mp4a.40.2';
       } else {
@@ -118,6 +115,7 @@ export async function play(video, url, startAt = 0) {
 
   async function load(time) {
     const mine = ++run;
+    loader.eager = true;
     const live = () => mine === run && !stopped;
     output?.cancel().catch(() => {});
     await settled();
@@ -191,11 +189,14 @@ export async function play(video, url, startAt = 0) {
     if (live() && source.readyState === 'open') source.endOfStream();
   }
 
-  const start = (time) => load(target = time).catch((error) => {
-    if (stopped) return;
-    console.error(error);
-    video.dispatchEvent(new CustomEvent('sanctuary-error', { detail: error }));
-  });
+  const start = (time) => {
+    const loading = load(target = time), mine = run;
+    loading.catch((error) => {
+      if (stopped || mine !== run) return;
+      console.error(error);
+      video.dispatchEvent(new CustomEvent('sanctuary-error', { detail: error }));
+    });
+  };
   const onSeek = () => {
     const nothingYet = buffer.buffered.length === 0 && Math.abs(video.currentTime - target) < 1; // already on its way
     if (!nothingYet && bufferedTo() === null) start(video.currentTime);
@@ -212,6 +213,9 @@ export async function play(video, url, startAt = 0) {
 
   return {
     silent,
+    duration,
+    /** Megabits per second lately, or 0 if unknown. */
+    speed: () => loader.speed(),
     converted: convert,
     stop() {
       stopped = true;
@@ -219,7 +223,7 @@ export async function play(video, url, startAt = 0) {
       video.removeEventListener('seeking', onSeek);
       output?.cancel().catch(() => {});
       URL.revokeObjectURL(objectURL);
-      input.dispose();
+      giveUp();
     },
   };
 }

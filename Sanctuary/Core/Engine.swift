@@ -24,6 +24,7 @@ struct MediaItem: Decodable, Identifiable, Equatable {
     let ext: String
     let size: Int64
     let art: Bool
+    let small: Int64 // size of the smaller copy, 0 if there is none
     var isVideo: Bool { kind == "video" }
 }
 
@@ -31,11 +32,15 @@ struct MediaItem: Decodable, Identifiable, Equatable {
 enum Engine {
     private static let queue = DispatchQueue(label: "sanctuary.engine")
 
+    private static var config: String {
+        let all = ["mediaDir": Paths.media.path, "artDir": Paths.art.path, "smallDir": Paths.small.path, "stateDir": Paths.state.path,
+                   "password": Secrets.shared.password, "secret": Secrets.shared.secret]
+        return (try? JSONEncoder().encode(all)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    }
+
     static func start() {
-        let config = ["mediaDir": Paths.media.path, "artDir": Paths.art.path, "stateDir": Paths.state.path,
-                      "password": Secrets.shared.password, "secret": Secrets.shared.secret]
-        guard let data = try? JSONEncoder().encode(config), let json = String(data: data, encoding: .utf8) else { return }
-        queue.async { pass(json) { SanctuaryStart($0) } }
+        let config = Engine.config
+        queue.async { pass(config) { SanctuaryStart($0) } }
     }
 
     static func stop() { queue.async { SanctuaryStop() } }
@@ -51,8 +56,14 @@ enum Engine {
     }
 
     static func library() async -> [MediaItem] {
-        let (media, art) = (Paths.media.path, Paths.art.path)
-        return await read([MediaItem].self) { pass(media) { m in pass(art) { a in SanctuaryLibrary(m, a) } } } ?? []
+        let config = Engine.config
+        return await read([MediaItem].self) { pass(config) { SanctuaryLibrary($0) } } ?? []
+    }
+
+    /// An empty title goes back to the file's own name.
+    static func rename(_ id: String, to title: String) {
+        let config = Engine.config
+        queue.async { pass(config) { c in pass(id) { i in pass(title) { t in SanctuaryRename(c, i, t) } } } }
     }
 
     private static func pass<T>(_ text: String, _ body: (UnsafeMutablePointer<CChar>) -> T) -> T {

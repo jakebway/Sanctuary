@@ -55,9 +55,9 @@ struct HelpView: View {
     var body: some View {
         SheetPage(title: "Help") {
             answer("What is this?", "Your iPhone becomes a tiny private streaming service. The movies stay on the phone. When you open your web address somewhere else, the phone sends the video over the internet as you watch.")
-            answer("It keeps pausing to load", "Tap Test speed on the website. The phone's own upload speed is the usual limit, so put it on good Wi-Fi.\n\nFor more speed, install the free Tailscale app on the device you're watching on and sign in with the same account. The same address then usually connects straight to your iPhone, skipping the shared relay.")
+            answer("It keeps pausing to load", "The phone's own upload speed is the usual limit, so put it on good Wi-Fi if you can.\n\nYou can also make a smaller copy: tap the three dots beside a video, then Make a smaller copy. The website switches to it by itself when the connection is slow. This works for MP4 and MOV videos.\n\nFor more speed, install the free Tailscale app on the device you're watching on and sign in with the same account. The same address then usually connects straight to your iPhone, skipping the shared relay.")
             answer("Which files work?", "MP4 and MOV work best. Most MKV files play too, even with Dolby sound, because the web browser repackages them while you watch. Newer HEVC (H.265) videos need a browser that supports them, such as Safari. AVI and WMV don't play.")
-            answer("Subtitles", "Add an .srt file with the same name as the movie, then turn subtitles on in the player.")
+            answer("Captions", "Tap the captions button while watching. Captions built into MKV and MP4 files show up by themselves, unless they're stored as pictures. To use a captions file (SRT, VTT or ASS), choose Add a captions file. You can also change their size and timing there.")
             answer("Battery and data", "Keep the iPhone plugged in for long sessions. If it's on cellular, streaming uses your data plan.")
             answer("Is it safe?", "The address is on the public internet, but nothing shows without your password, and guessing is limited. Don't share the password with people you wouldn't hand your movies to. Turning Sanctuary off takes the website down.")
         }

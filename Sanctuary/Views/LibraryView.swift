@@ -2,7 +2,10 @@ import SwiftUI
 
 struct LibraryView: View {
     @EnvironmentObject private var library: LibraryStore
+    @EnvironmentObject private var maker: SmallCopyMaker
     @State private var doomed: MediaItem?
+    @State private var naming: MediaItem?
+    @State private var name = ""
 
     var body: some View {
         Text("Your library").font(.title2.bold()).padding(.top, 8)
@@ -29,6 +32,13 @@ struct LibraryView: View {
         } message: {
             Text("This can't be undone.")
         }
+        .alert("Rename", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }), presenting: naming) { item in
+            TextField("Title", text: $name)
+            Button("Save") { library.rename(item, to: name) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Changes the title in the app and on the website. Leave it empty to go back to the file's own name.")
+        }
     }
 
     private var deleting: Binding<Bool> { Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }) }
@@ -41,11 +51,16 @@ struct LibraryView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.body.weight(.medium)).lineLimit(2)
-                Text("\(item.ext.uppercased()), \(ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file))")
-                    .font(.footnote).foregroundStyle(Theme.quiet)
+                if let done = maker.progress[item.id] {
+                    ProgressView(value: done) { Text(done > 0 ? "Making a smaller copy" : "Waiting to make a smaller copy").font(.footnote) }
+                } else {
+                    Text(detail(item)).font(.footnote).foregroundStyle(Theme.quiet)
+                }
             }
             Spacer(minLength: 0)
             Menu {
+                Button { name = item.title; naming = item } label: { Label("Rename", systemImage: "pencil") }
+                if item.isVideo { smallCopy(item) }
                 Button(role: .destructive) { doomed = item } label: { Label("Delete", systemImage: "trash") }
             } label: {
                 Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
@@ -53,6 +68,22 @@ struct LibraryView: View {
             .accessibilityLabel("Options for \(item.title)")
         }
         .padding(.vertical, 4)
+    }
+
+    private func detail(_ item: MediaItem) -> String {
+        let size = ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file)
+        guard item.small > 0 else { return "\(item.ext.uppercased()), \(size)" }
+        return "\(item.ext.uppercased()), \(size) + \(ByteCountFormatter.string(fromByteCount: item.small, countStyle: .file)) smaller copy"
+    }
+
+    @ViewBuilder private func smallCopy(_ item: MediaItem) -> some View {
+        if maker.progress[item.id] != nil {
+            Button { maker.cancel(item) } label: { Label("Stop making the smaller copy", systemImage: "xmark") }
+        } else if item.small > 0 {
+            Button { library.deleteSmall(item) } label: { Label("Delete the smaller copy", systemImage: "arrow.uturn.backward") }
+        } else {
+            Button { maker.make(item) } label: { Label("Make a smaller copy", systemImage: "arrow.down.right.and.arrow.up.left") }
+        }
     }
 
     @ViewBuilder private func cover(_ item: MediaItem) -> some View {

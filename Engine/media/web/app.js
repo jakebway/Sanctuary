@@ -1,239 +1,223 @@
-// The website: sign-in, the shelves, and the players. player/player.js handles the awkward video files.
-const $ = (id) => document.getElementById(id);
-const video = $('video'), audio = $('audio');
-let items = [], positions = {}, songs = [], playing = null, helper = null, openCount = 0;
+// The library page: sign-in, shelves, details, renaming and music. theater.js plays videos.
+import { $, api, make, session, size, spoken } from './common.js';
+import { icon } from './icons.js';
+import { openTheater, theaterOpen } from './theater.js';
 
-async function api(path, body) {
-  const options = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-  let response;
-  try { response = await fetch(path, options); } catch { throw new Error("Can't reach your iPhone. Check that Sanctuary is on."); }
-  if (response.status === 401) { show('login'); throw new Error('Please sign in again.'); }
-  if (!response.ok) throw new Error((await response.text()).trim());
-  return response.status === 204 ? null : response.json();
-}
+const audio = $('audio');
+let items = [], positions = {}, songs = [], song = null;
 
 function show(which) {
   $('login').hidden = which !== 'login';
   $('home').hidden = which !== 'home';
-  if (which === 'login') { closeVideo(); $('password').focus(); }
+  if (which === 'login') {
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    $('password').focus();
+  }
 }
+session.onSignedOut = () => show('login');
 
 function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
 
-function make(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
+async function refresh() {
+  ({ items, positions } = await api('/api/library'));
+  notice('');
+  show('home');
+  draw();
+  setTimeout(() => import('./player/player.js'), 400); // so that pressing Play doesn't have to wait for it
 }
-
-const size = (bytes) => bytes > 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
-const clock = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} hr ${m} min` : `${Math.max(1, m)} min`; };
 
 // ---- Shelves
 
-async function refresh() {
-  ({ items, positions } = await api('/api/library'));
-  show('home');
-  draw();
-}
+const lately = (a, b) => b.added - a.added;
 
 function draw() {
   const find = $('search').value.trim().toLowerCase();
-  const match = items.filter((i) => !find || `${i.title} ${i.folder}`.toLowerCase().includes(find));
+  const match = items.filter((i) => !find || `${i.title} ${i.file}`.toLowerCase().includes(find));
   const videos = match.filter((i) => i.kind === 'video');
   songs = match.filter((i) => i.kind === 'music');
+  const started = videos.filter((i) => positions[i.id]).sort((a, b) => positions[b.id].when - positions[a.id].when);
   const shelves = $('shelves');
   shelves.replaceChildren();
+  drawHero(find ? null : started[0] ?? [...videos].sort(lately)[0]);
 
   const shelf = (title, list, build, className) => {
-    if (!list.length) return;
-    const box = make('div', className);
-    box.append(...list.map(build));
-    shelves.append(make('h2', '', title), box);
+    if (list.length) shelves.append(make('h2', '', title), make('div', className, ...list.map(build)));
   };
-  shelf('Keep watching', videos.filter((i) => positions[i.id]).sort((a, b) => positions[b.id].when - positions[a.id].when), tile, 'grid');
-  const folders = [...new Set(videos.map((i) => i.folder))].sort();
-  for (const folder of folders) shelf(folder || 'Videos', videos.filter((i) => i.folder === folder), tile, 'grid');
-  shelf('Music', songs, song);
+  if (!find) {
+    shelf('Keep watching', started, tile, 'strip');
+    if (videos.length > 8) shelf('Just added', [...videos].sort(lately).slice(0, 12), tile, 'strip');
+  }
+  for (const folder of [...new Set(videos.map((i) => i.folder))].sort()) {
+    shelf(folder.split('/').pop() || 'Videos', videos.filter((i) => i.folder === folder), tile, 'grid');
+  }
+  shelf('Music', songs, songRow, 'songs');
 
   if (!match.length) {
     shelves.append(make('h2', '', find ? 'Nothing found' : 'Nothing here yet'),
-      make('p', 'quiet', find ? 'Try a different word.' : 'Open Sanctuary on your iPhone and tap Add movies or music. Then reload this page.'));
+      make('p', 'quiet', find ? 'Try a different word.' : 'Open Sanctuary on your iPhone and tap Add movies or music. They show up here right away.'));
   }
 }
 
-function tile(item) {
-  const button = make('button', 'tile');
-  const cover = make('div', 'cover');
+function colours(item) {
+  let hue = 0;
+  for (const c of item.file) hue = (hue * 31 + c.codePointAt(0)) % 360;
+  return `linear-gradient(140deg, hsl(${hue} 42% 32%), hsl(${(hue + 50) % 360} 48% 11%))`;
+}
+
+function drawHero(item) {
+  const hero = $('hero');
+  hero.hidden = !item;
+  if (!item) return;
+  hero.style.background = '';
+  hero.style.backgroundImage = item.art ? `url(/art/${item.id})` : colours(item);
+  const left = positions[item.id];
+  const play = make('button', 'primary', icon('play'), left ? 'Resume' : 'Play');
+  play.onclick = () => watch(item);
+  const more = make('button', '', 'Details');
+  more.onclick = () => openDetails(item);
+  hero.replaceChildren(make('div', '', make('h2', '', item.title),
+    make('p', 'quiet', left ? `${spoken(left.duration - left.at)} left` : describe(item)), make('div', 'row', play, more)));
+}
+
+const describe = (item) => `${item.ext.toUpperCase()}, ${size(item.size)}`;
+
+function cover(item) {
+  const box = make('div', 'cover');
   if (item.art) {
     const image = make('img');
     image.src = `/art/${item.id}`; image.alt = ''; image.loading = 'lazy';
-    cover.append(image);
+    box.append(image);
   } else {
-    let hue = 0;
-    for (const c of item.title) hue = (hue * 31 + c.codePointAt(0)) % 360;
-    cover.style.background = `linear-gradient(140deg, hsl(${hue} 45% 34%), hsl(${(hue + 50) % 360} 50% 14%))`;
-    cover.append(make('span', 'letter', [...item.title][0].toUpperCase()));
+    box.style.background = colours(item);
+    box.append(make('span', 'letter', [...item.title][0].toUpperCase()));
   }
   const p = positions[item.id];
   if (p?.duration) {
-    const done = make('div', 'done');
-    done.style.width = `${Math.min(100, p.at / p.duration * 100)}%`;
-    cover.append(done);
+    const bar = make('i');
+    bar.style.width = `${Math.min(100, p.at / p.duration * 100)}%`;
+    box.append(make('div', 'done', bar));
   }
-  button.append(cover, make('div', 'name', item.title),
-    make('div', 'info', p?.duration ? `${clock(p.duration - p.at)} left` : size(item.size)));
-  button.onclick = () => openVideo(item);
+  return box;
+}
+
+function tile(item) {
+  const p = positions[item.id];
+  const button = make('button', 'tile', cover(item), make('div', 'name', item.title),
+    make('div', 'info', p?.duration ? `${spoken(p.duration - p.at)} left` : describe(item)));
+  button.onclick = () => openDetails(item);
   return button;
 }
 
-function song(item) {
-  const button = make('button', 'song');
-  button.dataset.id = item.id;
-  button.append(make('span', '', item.title), make('span', 'info', item.folder || size(item.size)));
-  button.setAttribute('aria-current', String(playing?.id === item.id));
-  button.onclick = () => playSong(item);
-  return button;
+// ---- Details and renaming
+
+async function openDetails(item) {
+  const box = $('details'), left = positions[item.id];
+  const picture = make('div', 'backdrop');
+  picture.style.backgroundImage = item.art ? `url(/art/${item.id})` : colours(item);
+  const title = make('h2', '', item.title);
+  title.id = 'details-title';
+  const play = make('button', 'primary', icon('play'), left ? `Resume, ${spoken(left.duration - left.at)} left` : 'Play');
+  play.onclick = () => { box.close(); watch(item); };
+  const again = left && make('button', '', 'Start over');
+  if (again) again.onclick = () => { box.close(); delete positions[item.id]; watch(item); };
+  const facts = make('dl', '', make('dt', '', 'File'), make('dd', '', `${item.file.split('/').pop()}, ${size(item.size)}`));
+  if (item.small) facts.append(make('dt', '', 'Smaller copy'), make('dd', '', `${size(item.small)}, used when the connection is slow`));
+  const captions = make('dd', '', 'Checking...');
+  facts.append(make('dt', '', 'Captions'), captions);
+  const rename = make('button', '', 'Rename');
+  rename.onclick = async () => { if (await askName(item)) openDetails(items.find((i) => i.id === item.id) ?? item); };
+  const download = make('a', 'button', 'Download');
+  download.href = `/media/${item.id}?download`;
+  const close = make('button', '', 'Close');
+  close.onclick = () => box.close();
+  box.replaceChildren(picture, make('div', 'body', title, make('div', 'row', play, again), facts, make('div', 'row', rename, download, close)));
+  if (!box.open) box.showModal();
+  play.focus();
+  const list = await api(`/api/captions/${item.id}`).catch(() => []);
+  captions.textContent = list.length ? `${list.length} available` : 'None yet. You can add a file while watching.';
 }
 
-// ---- Video
+function askName(item) {
+  const box = $('rename'), text = $('rename-text');
+  text.value = item.title;
+  box.returnValue = '';
+  box.showModal();
+  text.select();
+  return new Promise((done) => {
+    box.onclose = async () => {
+      if (box.returnValue !== 'save' || text.value.trim() === item.title) return done(false);
+      try {
+        await api(`/api/rename/${item.id}`, { json: { title: text.value } });
+        await refresh();
+        if (song?.id === item.id) $('music-title').textContent = items.find((i) => i.id === item.id)?.title ?? '';
+        done(true);
+      } catch (error) { notice(error.message); done(false); }
+    };
+  });
+}
+for (const box of document.querySelectorAll('dialog')) {
+  box.addEventListener('click', (event) => { if (event.target === box) box.close(); }); // tapping outside closes it
+}
 
-async function openVideo(item) {
-  closeVideo();
+function watch(item) {
   audio.pause();
-  const mine = ++openCount;
-  const url = `/media/${item.id}`, say = (text) => { if (mine === openCount) $('theater-message').textContent = text; };
-  playing = item;
-  $('now-title').textContent = item.title;
-  $('download').href = `${url}?download`;
-  $('theater').hidden = false;
-  document.body.style.overflow = 'hidden';
-  $('close').focus();
-  if (item.subs) {
-    const track = make('track');
-    track.kind = 'subtitles'; track.label = 'Subtitles'; track.srclang = 'en'; track.src = `/subs/${item.id}`;
-    video.append(track);
-  }
-  const from = positions[item.id]?.at ?? 0;
-
-  const repackage = async (at) => {
-    say('Getting this video ready...');
-    try {
-      const player = await import('./player/player.js');
-      const result = await player.play(video, url, at);
-      if (mine !== openCount) return result.stop();
-      helper = result;
-      say(result.silent ? "This browser can't play this video's sound." : '');
-      video.play().catch(() => {});
-    } catch (error) {
-      if (mine !== openCount) return;
-      console.error(error);
-      const known = /can't|too old|no video/i.test(error.message);
-      say(`${known ? error.message : "This video wouldn't play in this browser."} You can still download it.`);
-    }
-  };
-
-  if (['mp4', 'm4v', 'mov', 'webm'].includes(item.ext)) {
-    video.onerror = () => { video.onerror = null; repackage(from); };
-    video.src = url;
-    if (from) video.currentTime = from;
-    video.play().catch(() => {});
-    if (item.ext !== 'webm') {
-      const player = await import('./player/player.js');
-      const works = await player.soundWorks(url, video).catch(() => true);
-      if (!works && mine === openCount && video.onerror) { video.onerror = null; repackage(video.currentTime || from); }
-    }
-  } else {
-    repackage(from);
-  }
+  openTheater(item, positions, () => refresh().catch((error) => notice(error.message)));
 }
-
-function closeVideo() {
-  if ($('theater').hidden) return;
-  savePosition();
-  openCount++;
-  helper?.stop();
-  helper = null;
-  video.onerror = null;
-  video.pause();
-  video.removeAttribute('src');
-  video.replaceChildren();
-  video.load();
-  $('theater').hidden = true;
-  $('theater-message').textContent = '';
-  document.body.style.overflow = '';
-  playing = null;
-  draw();
-}
-
-function savePosition() {
-  if (!playing || playing.kind !== 'video' || !Number.isFinite(video.duration) || !video.currentTime) return;
-  const at = video.currentTime, duration = video.duration;
-  if (at < 10 || at > duration * 0.95) delete positions[playing.id];
-  else positions[playing.id] = { at, duration, when: Date.now() / 1000 };
-  fetch(`/api/position/${playing.id}`, { method: 'POST', body: JSON.stringify({ at, duration }), keepalive: true }).catch(() => {});
-}
-
-setInterval(() => { if (!video.paused) savePosition(); }, 15000);
-video.addEventListener('pause', savePosition);
-video.addEventListener('sanctuary-error', () => { $('theater-message').textContent = 'The connection dropped. Close this and open it again to carry on.'; });
-addEventListener('pagehide', savePosition);
-$('close').onclick = closeVideo;
-addEventListener('keydown', (event) => { if (event.key === 'Escape' && !document.fullscreenElement) closeVideo(); });
 
 // ---- Music
 
+function songRow(item) {
+  const title = make('button', 'title', item.title);
+  title.onclick = () => playSong(item);
+  const more = make('button', 'icon', icon('more'));
+  more.setAttribute('aria-label', `Rename ${item.title}`);
+  more.onclick = () => askName(item);
+  const row = make('div', 'song', title, more);
+  row.dataset.id = item.id;
+  row.dataset.on = song?.id === item.id;
+  return row;
+}
+
 function playSong(item) {
-  playing = item;
+  song = item;
   $('music').hidden = false;
   $('music-title').textContent = item.title;
   audio.src = `/media/${item.id}`;
   audio.play().catch(() => {});
-  document.querySelectorAll('.song').forEach((b) => b.setAttribute('aria-current', String(b.dataset.id === item.id)));
+  document.querySelectorAll('.song').forEach((row) => { row.dataset.on = row.dataset.id === item.id; });
   if ('mediaSession' in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: item.title, artist: item.folder || 'Sanctuary' });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: item.title, artist: 'Sanctuary' });
     navigator.mediaSession.setActionHandler('nexttrack', () => skip(1));
     navigator.mediaSession.setActionHandler('previoustrack', () => skip(-1));
   }
 }
 function skip(step) {
-  const next = songs[songs.findIndex((s) => s.id === playing?.id) + step];
+  const next = songs[songs.findIndex((s) => s.id === song?.id) + step];
   if (next) playSong(next);
 }
 audio.addEventListener('ended', () => skip(1));
 audio.addEventListener('error', () => { if (audio.src) $('music-title').textContent = "This browser can't play that song."; });
 
-// ---- Everything else
+// ---- Signing in and out
 
-$('speed').onclick = async () => {
-  $('speed').disabled = true;
-  notice('Testing the connection to your iPhone...');
-  try {
-    const time = async (mb) => {
-      const began = performance.now();
-      const response = await fetch(`/api/speed?mb=${mb}`);
-      if (!response.ok) throw new Error('failed');
-      return (await response.arrayBuffer()).byteLength * 8 / (performance.now() - began) / 1000; // megabits per second
-    };
-    let speed = await time(1);
-    if (speed > 4) speed = await time(8);
-    const verdict = speed >= 25 ? 'Great, even for big HD movies.' : speed >= 8 ? 'Good for most HD movies.'
-      : speed >= 3 ? 'Fine for smaller videos. Big HD ones may pause to load.' : 'Good for music. Most videos will pause to load.';
-    notice(`${speed.toFixed(speed < 10 ? 1 : 0)} Mbps. ${verdict}`);
-  } catch { notice("The test didn't finish. Check that Sanctuary is still on."); }
-  $('speed').disabled = false;
-};
 $('search').oninput = draw;
-$('logout').onclick = async () => { await api('/api/logout', {}).catch(() => {}); audio.pause(); $('music').hidden = true; show('login'); };
+$('logout').onclick = async () => {
+  await api('/api/logout', { method: 'POST' }).catch(() => {});
+  audio.pause();
+  $('music').hidden = true;
+  show('login');
+};
 $('login').querySelector('form').onsubmit = async (event) => {
   event.preventDefault();
   $('login-message').textContent = '';
   try {
-    await api('/api/login', { password: $('password').value });
+    await api('/api/login', { json: { password: $('password').value } });
     $('password').value = '';
     await refresh();
   } catch (error) { $('login-message').textContent = error.message; }
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('home').hidden && $('theater').hidden) refresh().catch((e) => notice(e.message)); });
+document.addEventListener('visibilitychange', () => {
+  const free = !document.hidden && !$('home').hidden && !theaterOpen() && !document.querySelector('dialog[open]');
+  if (free) refresh().catch((error) => notice(error.message));
+});
 refresh().catch((error) => { if ($('login').hidden) { show('home'); notice(error.message); } });

@@ -131,7 +131,7 @@ private struct PowerCard: View {
     private var title: String {
         guard server.isOn else { return "Off" }
         switch server.status.phase {
-        case .online: return healthy ? "On" : server.status.reachable == nil ? "Almost there" : "On, but not reachable yet"
+        case .online: return healthy ? "On" : server.status.reachable == nil ? "Almost there" : "Waking up your address"
         case .signin, .approve, .enable: return "One thing to do"
         case .retrying: return "Reconnecting"
         default: return "Starting"
@@ -146,12 +146,12 @@ private struct PowerCard: View {
             let who = watching == 0 ? "Ready to watch" : watching == 1 ? "1 device is watching" : "\(watching) devices are watching"
             guard let since = server.since else { return who }
             return "\(who). On for \(Date().timeIntervalSince(since).spoken)."
-        case .online where server.status.reachable == nil: return "Checking that your address works."
-        case .online: return "A new address can take up to 10 minutes to start working. Sanctuary keeps checking."
+        case .online where server.status.reachable == nil: return "This can take a while. Sanctuary will turn green when it's ready."
+        case .online: return "This can take a while. You can leave this screen, and Sanctuary keeps trying."
         case .signin, .approve, .enable: return "See the step below."
-        case .certificate: return "Making your address secure. This can take a minute."
+        case .certificate: return "Making your address secure. This can take a while."
         case .retrying: return "The connection dropped. Trying again."
-        default: return "This takes a few seconds."
+        default: return "This can take a while."
         }
     }
 }
@@ -173,15 +173,15 @@ private struct SetupCard: View {
                  "On the next page, turn on Funnel (and HTTPS, if it asks). That lets any web browser reach your address. Your password still keeps strangers out.",
                  "Continue")
         case .retrying where !server.status.problem.isEmpty: trouble(server.status.problem)
-        case .online where server.status.reachable == false: trouble(server.status.why ?? "")
+        case .online where server.status.reachable == false: trouble(server.status.why ?? "", title: "Latest check")
         default:
             EmptyView()
         }
     }
 
-    private func trouble(_ text: String) -> some View {
+    private func trouble(_ text: String, title: String = "What went wrong") -> some View {
         Card {
-            Text("What went wrong").font(.headline)
+            Text(title).font(.headline)
             Text(text).font(.footnote).foregroundStyle(Theme.quiet).textSelection(.enabled)
         }
     }

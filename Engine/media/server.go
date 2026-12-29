@@ -1,18 +1,19 @@
 package media
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
-	"crypto/rand"
+	"crypto/sha256"
 	"embed"
 	"encoding/json"
+	"fmt"
 	"io"
-	"io/fs"
 	"mime"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -27,7 +28,8 @@ var webFiles embed.FS
 type Config struct {
 	MediaDir string `json:"mediaDir"` // the library
 	ArtDir   string `json:"artDir"`   // cover pictures
-	StateDir string `json:"stateDir"` // private: watch positions, network identity
+	SmallDir string `json:"smallDir"` // smaller copies for slow connections
+	StateDir string `json:"stateDir"` // private: titles, captions, watch positions, network identity
 	Password string `json:"password"`
 	Secret   string `json:"secret"` // random, never leaves the phone
 }
@@ -42,6 +44,10 @@ type Server struct {
 
 	bytes    atomic.Int64
 	watching sync.Map // visitor -> time.Time of the last media request
+
+	pages      sync.Map   // path -> page, squeezed
+	tracks     sync.Map   // file -> captions found inside it
+	extracting sync.Mutex // held while pulling captions out of a movie
 
 	posMu     sync.Mutex
 	positions map[string]Position
@@ -62,31 +68,90 @@ type Stats struct {
 
 func New(c Config) *Server {
 	s := &Server{
-		Library:   &Library{Root: c.MediaDir, ArtDir: c.ArtDir},
+		Library:   &Library{Config: c},
 		stateDir:  c.StateDir,
 		mux:       http.NewServeMux(),
 		positions: map[string]Position{},
 	}
 	s.gate.set(c.Secret, c.Password)
-	if data, err := os.ReadFile(s.positionsFile()); err == nil {
-		json.Unmarshal(data, &s.positions)
-		if s.positions == nil {
-			s.positions = map[string]Position{}
-		}
+	readJSON(s.positionsFile(), &s.positions)
+	if s.positions == nil {
+		s.positions = map[string]Position{}
 	}
 
-	pages, _ := fs.Sub(webFiles, "web")
-	s.mux.Handle("GET /", http.FileServerFS(pages))
+	s.mux.HandleFunc("GET /", s.page)
 	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "sanctuary ok") })
 	s.mux.HandleFunc("POST /api/login", s.login)
 	s.mux.HandleFunc("POST /api/logout", s.logout)
 	s.mux.HandleFunc("GET /api/library", s.members(s.library))
 	s.mux.HandleFunc("POST /api/position/{id}", s.members(s.savePosition))
-	s.mux.HandleFunc("GET /api/speed", s.members(s.speed))
+	s.mux.HandleFunc("POST /api/rename/{id}", s.members(s.rename))
+	s.mux.HandleFunc("POST /api/art/{id}", s.members(s.addArt))
+	s.mux.HandleFunc("GET /api/captions/{id}", s.members(s.listCaptions))
+	s.mux.HandleFunc("POST /api/captions/{id}", s.members(s.addCaption))
+	s.mux.HandleFunc("DELETE /api/captions/{id}/{key}", s.members(s.deleteCaption))
+	s.mux.HandleFunc("GET /captions/{id}/{key}", s.members(s.getCaption))
 	s.mux.HandleFunc("GET /media/{id}", s.members(s.file))
 	s.mux.HandleFunc("GET /art/{id}", s.members(s.art))
-	s.mux.HandleFunc("GET /subs/{id}", s.members(s.subs))
 	return s
+}
+
+type page struct {
+	data, small []byte
+	kind, tag   string
+}
+
+// page serves the site's own files. They're compressed and remembered by browsers, because a phone's upload is slow.
+func (s *Server) page(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimPrefix(r.URL.Path, "/")
+	if name == "" {
+		name = "index.html"
+	}
+	v, ok := s.pages.Load(name)
+	if !ok {
+		data, err := webFiles.ReadFile("web/" + name)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		sum := sha256.Sum256(data)
+		p := page{data: data, kind: mime.TypeByExtension(filepath.Ext(name)), tag: fmt.Sprintf(`"%x"`, sum[:8])}
+		switch filepath.Ext(name) { // don't depend on what the phone thinks these are
+		case ".js":
+			p.kind = "text/javascript; charset=utf-8"
+		case ".css":
+			p.kind = "text/css; charset=utf-8"
+		case ".html":
+			p.kind = "text/html; charset=utf-8"
+		}
+		var squeezed bytes.Buffer
+		z, _ := gzip.NewWriterLevel(&squeezed, gzip.BestCompression)
+		z.Write(data)
+		z.Close()
+		if squeezed.Len() < len(data)*9/10 {
+			p.small = squeezed.Bytes()
+		}
+		v, _ = s.pages.LoadOrStore(name, p)
+	}
+	p := v.(page)
+	h := w.Header()
+	h.Set("Content-Type", p.kind)
+	h.Set("ETag", p.tag)
+	h.Set("Vary", "Accept-Encoding")
+	if strings.HasPrefix(name, "player/") && name != "player/player.js" {
+		h.Set("Cache-Control", "public, max-age=31536000, immutable") // their names change whenever they do
+	}
+	if r.Header.Get("If-None-Match") == p.tag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	body := p.data
+	if p.small != nil && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		h.Set("Content-Encoding", "gzip")
+		body = p.small
+	}
+	h.Set("Content-Length", strconv.Itoa(len(body)))
+	w.Write(body)
 }
 
 // SetPassword changes the password and signs everybody out.
@@ -204,6 +269,10 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	name := it.Title + "." + it.Ext
+	if r.URL.Query().Get("v") == "small" && it.Small > 0 {
+		path, it.Ext = s.Library.SmallFile(it.ID), "mp4"
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		http.NotFound(w, r)
@@ -213,7 +282,7 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request) {
 	s.watching.Store(visitorOf(r), time.Now())
 	w.Header().Set("Content-Type", contentType(it.Ext))
 	if r.URL.Query().Has("download") {
-		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filepath.Base(path)}))
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 	}
 	info, err := f.Stat()
 	if err != nil {
@@ -259,29 +328,40 @@ func (s *Server) art(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", "private, max-age=86400")
-	http.ServeFile(w, r, filepath.Join(s.Library.ArtDir, it.ID+".jpg"))
+	http.ServeFile(w, r, s.Library.ArtFile(it.ID))
 }
 
-var srtTime = regexp.MustCompile(`(\d{1,2}:\d{2}:\d{2}),(\d{3})`)
+// addArt keeps a picture the browser took while playing a video the iPhone can't look inside (such as MKV).
+func (s *Server) addArt(w http.ResponseWriter, r *http.Request) {
+	it, _, ok := s.Library.find(r.PathValue("id"))
+	if !ok || it.Art {
+		http.Error(w, "No picture needed", http.StatusConflict)
+		return
+	}
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+	if err != nil || !bytes.HasPrefix(data, []byte{0xFF, 0xD8, 0xFF}) {
+		http.Error(w, "Bad picture", http.StatusBadRequest)
+		return
+	}
+	if writeFile(s.Library.ArtFile(it.ID), data) != nil {
+		http.Error(w, "The iPhone couldn't save it.", http.StatusInternalServerError)
+		return
+	}
+	s.Library.Refresh()
+	w.WriteHeader(http.StatusNoContent)
+}
 
-func (s *Server) subs(w http.ResponseWriter, r *http.Request) {
-	path, ok := s.Library.subtitle(r.PathValue("id"))
-	if !ok {
-		http.NotFound(w, r)
+func (s *Server) rename(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Title string }
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in) != nil {
+		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
-	data, err := os.ReadFile(path)
-	if err != nil || len(data) > 8<<20 {
-		http.NotFound(w, r)
+	if err := s.Library.Rename(r.PathValue("id"), in.Title); err != nil {
+		http.Error(w, "The iPhone couldn't rename it.", http.StatusInternalServerError)
 		return
 	}
-	text := strings.TrimPrefix(strings.ToValidUTF8(string(data), "?"), "\ufeff")
-	text = strings.ReplaceAll(text, "\r\n", "\n")
-	if !strings.HasPrefix(text, "WEBVTT") {
-		text = "WEBVTT\n\n" + srtTime.ReplaceAllString(text, "$1.$2")
-	}
-	w.Header().Set("Content-Type", "text/vtt; charset=utf-8")
-	io.WriteString(w, text)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) positionsFile() string { return filepath.Join(s.stateDir, "positions.json") }
@@ -303,28 +383,7 @@ func (s *Server) savePosition(w http.ResponseWriter, r *http.Request) {
 		s.positions[id] = p
 	}
 	if data, err := json.Marshal(s.positions); err == nil {
-		tmp := s.positionsFile() + ".tmp"
-		if os.WriteFile(tmp, data, 0o600) == nil {
-			os.Rename(tmp, s.positionsFile())
-		}
+		writeFile(s.positionsFile(), data)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
-
-// speed sends random data so the page can time the connection.
-func (s *Server) speed(w http.ResponseWriter, r *http.Request) {
-	mb, _ := strconv.Atoi(r.URL.Query().Get("mb"))
-	mb = min(max(mb, 1), 16)
-	block := make([]byte, 256<<10)
-	rand.Read(block)
-	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Length", strconv.Itoa(mb<<20))
-	for range mb * 4 {
-		if _, err := w.Write(block); err != nil {
-			return
-		}
-	}
-}
-
-func fileExists(p string) bool { _, err := os.Stat(p); return err == nil }

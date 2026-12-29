@@ -1,6 +1,7 @@
 package media
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,7 +20,7 @@ func setup(t *testing.T) (*Server, *Library) {
 	os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("private"), 0o644)
 	os.WriteFile(filepath.Join(dir, ".hidden.mp4"), []byte("private"), 0o644)
 	os.Symlink("/etc/passwd", filepath.Join(dir, "link.mp4"))
-	s := New(Config{MediaDir: dir, StateDir: t.TempDir(), Password: "open sesame", Secret: "s"})
+	s := New(Config{MediaDir: dir, ArtDir: t.TempDir(), SmallDir: t.TempDir(), StateDir: t.TempDir(), Password: "open sesame", Secret: "s"})
 	return s, s.Library
 }
 
@@ -48,13 +49,15 @@ func signIn(t *testing.T, s *Server) []*http.Cookie {
 func TestStrangersSeeNothing(t *testing.T) {
 	s, l := setup(t)
 	id := l.Items()[0].ID
-	for _, path := range []string{"/api/library", "/api/speed", "/media/" + id, "/art/" + id, "/subs/" + id} {
+	for _, path := range []string{"/api/library", "/media/" + id, "/art/" + id, "/api/captions/" + id, "/captions/" + id + "/f1"} {
 		if r := ask(s, "GET", path, "", nil); r.StatusCode != 401 {
 			t.Errorf("%s gave %d without signing in", path, r.StatusCode)
 		}
 	}
-	if r := ask(s, "POST", "/api/position/"+id, "{}", nil); r.StatusCode != 401 {
-		t.Errorf("position gave %d", r.StatusCode)
+	for _, path := range []string{"/api/position/", "/api/rename/", "/api/art/", "/api/captions/"} {
+		if r := ask(s, "POST", path+id, "{}", nil); r.StatusCode != 401 {
+			t.Errorf("%s gave %d", path, r.StatusCode)
+		}
 	}
 	fake := []*http.Cookie{{Name: cookieName, Value: "9999999999.deadbeef"}}
 	if r := ask(s, "GET", "/api/library", "", fake); r.StatusCode != 401 {
@@ -65,22 +68,18 @@ func TestStrangersSeeNothing(t *testing.T) {
 func TestLibraryOnlyListsMedia(t *testing.T) {
 	_, l := setup(t)
 	items := l.Items()
-	if len(items) != 1 || items[0].Title != "Lake Day" || items[0].Folder != "Trips" || !items[0].Subs {
+	if len(items) != 1 || items[0].Title != "Lake Day" || items[0].Folder != "Trips" {
 		t.Fatalf("got %+v", items)
 	}
 }
 
-func TestSeekingAndSubtitles(t *testing.T) {
+func TestSeeking(t *testing.T) {
 	s, l := setup(t)
 	id, c := l.Items()[0].ID, signIn(t, s)
 	r := ask(s, "GET", "/media/"+id, "", c, "Range", "bytes=3-5")
 	body, _ := io.ReadAll(r.Body)
 	if r.StatusCode != 206 || string(body) != "345" || r.Header.Get("Content-Range") != "bytes 3-5/10" {
 		t.Errorf("range gave %d %q %q", r.StatusCode, body, r.Header.Get("Content-Range"))
-	}
-	body, _ = io.ReadAll(ask(s, "GET", "/subs/"+id, "", c).Body)
-	if !strings.HasPrefix(string(body), "WEBVTT") || !strings.Contains(string(body), "00:00:01.500") {
-		t.Errorf("subtitles: %q", body)
 	}
 	if r := ask(s, "GET", "/media/..%2F..%2Fetc%2Fpasswd", "", c); r.StatusCode != 404 {
 		t.Errorf("escape gave %d", r.StatusCode)
@@ -116,9 +115,149 @@ func TestPositionIsRemembered(t *testing.T) {
 	s, l := setup(t)
 	id, c := l.Items()[0].ID, signIn(t, s)
 	ask(s, "POST", "/api/position/"+id, `{"at":60,"duration":600}`, c)
-	again := New(Config{MediaDir: l.Root, StateDir: s.stateDir, Password: "open sesame", Secret: "s"})
+	again := New(Config{MediaDir: l.MediaDir, StateDir: s.stateDir, Password: "open sesame", Secret: "s"})
 	body, _ := io.ReadAll(ask(again, "GET", "/api/library", "", c).Body)
 	if !strings.Contains(string(body), `"at":60`) {
 		t.Errorf("position lost: %s", body)
+	}
+}
+
+func text(r *http.Response) string { b, _ := io.ReadAll(r.Body); return string(b) }
+
+func captionList(t *testing.T, s *Server, id string, c []*http.Cookie) []Caption {
+	t.Helper()
+	var list []Caption
+	if err := json.NewDecoder(ask(s, "GET", "/api/captions/"+id, "", c).Body).Decode(&list); err != nil {
+		t.Fatal(err)
+	}
+	return list
+}
+
+func TestCaptionFiles(t *testing.T) {
+	s, l := setup(t)
+	id, c := l.Items()[0].ID, signIn(t, s)
+	list := captionList(t, s, id, c)
+	if len(list) != 1 || list[0].Lang != "en" || list[0].Source != "file" {
+		t.Fatalf("got %+v", list)
+	}
+	if v := text(ask(s, "GET", "/captions/"+id+"/"+list[0].Key, "", c)); !strings.Contains(v, "00:00:01.500 --> 00:00:02.000\nHi") {
+		t.Errorf("got %q", v)
+	}
+	if r := ask(s, "DELETE", "/api/captions/"+id+"/"+list[0].Key, "", c); r.StatusCode != 404 {
+		t.Error("the website must not delete the owner's files")
+	}
+	if r := ask(s, "POST", "/api/captions/"+id+"?name=x.srt", "just some words", c); r.StatusCode != 422 {
+		t.Errorf("nonsense gave %d", r.StatusCode)
+	}
+	r := ask(s, "POST", "/api/captions/"+id+"?name=..%2F..%2FMy%20French.srt", "1\n00:00:01,000 --> 00:00:02,000\n<script>x</script>Oui\n", c)
+	if r.StatusCode != 200 {
+		t.Fatalf("adding gave %d", r.StatusCode)
+	}
+	list = captionList(t, s, id, c)
+	if len(list) != 2 || list[1].Source != "added" || !strings.HasSuffix(list[1].Name, "My French") {
+		t.Fatalf("got %+v", list)
+	}
+	if v := text(ask(s, "GET", "/captions/"+id+"/"+list[1].Key, "", c)); strings.Contains(v, "<script") || !strings.Contains(v, "Oui") {
+		t.Errorf("got %q", v)
+	}
+	ask(s, "DELETE", "/api/captions/"+id+"/"+list[1].Key, "", c)
+	if list = captionList(t, s, id, c); len(list) != 1 {
+		t.Errorf("not deleted: %+v", list)
+	}
+}
+
+func TestCaptionsInsideMovies(t *testing.T) {
+	s, l := setup(t)
+	for _, name := range []string{"captions.mkv", "captions.mp4"} {
+		data, _ := os.ReadFile("testdata/" + name)
+		os.WriteFile(filepath.Join(l.MediaDir, name), data, 0o644)
+	}
+	l.Refresh()
+	c := signIn(t, s)
+	for _, it := range l.Items() {
+		if !strings.HasPrefix(it.File, "captions.") {
+			continue
+		}
+		list := captionList(t, s, it.ID, c)
+		want := map[string]int{"mkv": 3, "mp4": 2}[it.Ext]
+		if len(list) != want || list[0].Lang != "eng" || list[want-1].Lang != "spa" {
+			t.Fatalf("%s: %+v", it.File, list)
+		}
+		for range 2 { // the second time comes from the saved copy
+			for _, one := range list {
+				v := text(ask(s, "GET", "/captions/"+it.ID+"/"+one.Key, "", c))
+				if one.Lang == "spa" {
+					if !strings.Contains(v, "00:00:01.000 --> 00:00:02.000\nHola") {
+						t.Errorf("%s spa: %q", it.File, v)
+					}
+				} else if !strings.Contains(v, "00:00:01.000 --> 00:00:02.500\nHello ") || !strings.Contains(v, "Tom &amp; Jerry\nsecond line") {
+					t.Errorf("%s %s: %q", it.File, one.Lang, v)
+				}
+			}
+		}
+	}
+}
+
+func TestDamagedMoviesDontCrash(t *testing.T) {
+	for _, name := range []string{"captions.mkv", "captions.mp4"} {
+		good, _ := os.ReadFile("testdata/" + name)
+		for i := 0; i < len(good); i += 7 {
+			for _, v := range []byte{0, 0x7F, 0xFF} {
+				bad := append([]byte{}, good...)
+				bad[i] = v
+				r := strings.NewReader(string(bad))
+				tracks, _ := findTextTracks(r, int64(len(bad)))
+				for _, t := range tracks {
+					readTextTrack(r, int64(len(bad)), t)
+				}
+			}
+		}
+	}
+}
+
+func TestOldEncodings(t *testing.T) {
+	v, err := toVTT([]byte("1\n00:00:01,000 --> 00:00:02,000\ncaf\xe9\n"))
+	if err != nil || !strings.Contains(v, "café") {
+		t.Errorf("%v %q", err, v)
+	}
+}
+
+func TestRename(t *testing.T) {
+	s, l := setup(t)
+	id, c := l.Items()[0].ID, signIn(t, s)
+	if r := ask(s, "POST", "/api/rename/"+id, `{"title":"  S.W.A.T:  The /Lake/ "}`, c); r.StatusCode != 204 {
+		t.Fatalf("rename gave %d", r.StatusCode)
+	}
+	if it := l.Items()[0]; it.Title != "S.W.A.T: The /Lake/" || it.ID != id || it.File != "Trips/Lake.Day.mp4" {
+		t.Errorf("got %+v", it)
+	}
+	ask(s, "POST", "/api/rename/"+id, `{"title":""}`, c)
+	if it := l.Items()[0]; it.Title != "Lake Day" {
+		t.Errorf("empty title gave %q", it.Title)
+	}
+}
+
+func TestSmallCopyAndArt(t *testing.T) {
+	s, l := setup(t)
+	id, c := l.Items()[0].ID, signIn(t, s)
+	os.WriteFile(l.SmallFile(id), []byte("small"), 0o644)
+	l.Refresh()
+	if it := l.Items()[0]; it.Small != 5 {
+		t.Fatalf("got %+v", it)
+	}
+	if v := text(ask(s, "GET", "/media/"+id+"?v=small", "", c)); v != "small" {
+		t.Errorf("got %q", v)
+	}
+	if v := text(ask(s, "GET", "/media/"+id, "", c)); v != "0123456789" {
+		t.Errorf("got %q", v)
+	}
+	if r := ask(s, "POST", "/api/art/"+id, "<html>", c); r.StatusCode != 400 {
+		t.Errorf("not a picture gave %d", r.StatusCode)
+	}
+	if r := ask(s, "POST", "/api/art/"+id, "\xff\xd8\xff....", c); r.StatusCode != 204 {
+		t.Errorf("picture gave %d", r.StatusCode)
+	}
+	if !l.Items()[0].Art {
+		t.Error("picture not kept")
 	}
 }

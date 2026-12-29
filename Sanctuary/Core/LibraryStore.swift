@@ -12,7 +12,7 @@ final class LibraryStore: ObservableObject {
 
     nonisolated static let videoTypes: Set = ["mp4", "m4v", "mov", "mkv", "webm", "ts", "m2ts", "mts", "avi", "wmv", "mpg", "mpeg"]
     nonisolated static let musicTypes: Set = ["mp3", "m4a", "m4b", "aac", "flac", "wav", "ogg", "opus"]
-    nonisolated static let subtitleTypes: Set = ["srt", "vtt"]
+    nonisolated static let subtitleTypes: Set = ["srt", "vtt", "ass", "ssa"]
 
     func reload() {
         Task {
@@ -39,10 +39,24 @@ final class LibraryStore: ObservableObject {
         }
     }
 
+    func rename(_ item: MediaItem, to title: String) {
+        Engine.rename(item.id, to: title)
+        reload()
+    }
+
+    func deleteSmall(_ item: MediaItem) {
+        try? FileManager.default.removeItem(at: Paths.small.appendingPathComponent(item.id + ".mp4"))
+        reload()
+    }
+
     func delete(_ item: MediaItem) {
         do {
             try FileManager.default.removeItem(at: Paths.media.appendingPathComponent(item.file))
-            try? FileManager.default.removeItem(at: Paths.art.appendingPathComponent(item.id + ".jpg"))
+            for extra in [Paths.art.appendingPathComponent(item.id + ".jpg"), Paths.small.appendingPathComponent(item.id + ".mp4"),
+                          Paths.state.appendingPathComponent("captions/" + item.id)] {
+                try? FileManager.default.removeItem(at: extra)
+            }
+            Engine.rename(item.id, to: "")
         } catch {
             Presenter.alert("Couldn't delete it", error.localizedDescription)
         }

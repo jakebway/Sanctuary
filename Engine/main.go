@@ -61,15 +61,35 @@ func SanctuaryStatus() *C.char {
 	return text(node.Status{Phase: "off"})
 }
 
-// SanctuaryLibrary lists a media folder. It works whether or not the server is on.
+// SanctuaryLibrary lists the media. It works whether or not the server is on.
 //
 //export SanctuaryLibrary
-func SanctuaryLibrary(mediaDir, artDir *C.char) *C.char {
+func SanctuaryLibrary(config *C.char) *C.char {
+	l, ok := library(config)
+	if !ok {
+		return text([]media.Item{})
+	}
+	return text(l.Items())
+}
+
+//export SanctuaryRename
+func SanctuaryRename(config, id, title *C.char) {
+	if l, ok := library(config); ok {
+		l.Rename(C.GoString(id), C.GoString(title))
+	}
+}
+
+// library is the running server's, or a fresh one while it's off.
+func library(config *C.char) (*media.Library, bool) {
 	if n := running(); n != nil {
 		n.Site().Library.Refresh()
+		return n.Site().Library, true
 	}
-	l := media.Library{Root: C.GoString(mediaDir), ArtDir: C.GoString(artDir)}
-	return text(l.Items())
+	var c media.Config
+	if json.Unmarshal([]byte(C.GoString(config)), &c) != nil {
+		return nil, false
+	}
+	return &media.Library{Config: c}, true
 }
 
 //export SanctuarySetPassword
