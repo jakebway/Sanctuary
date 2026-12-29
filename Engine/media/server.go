@@ -38,6 +38,7 @@ type Config struct {
 type Server struct {
 	Library *Library
 	Finder  *Finder
+	Ear     Ear // nil if there's nothing to listen with
 
 	gate     gate
 	mux      *http.ServeMux
@@ -50,7 +51,14 @@ type Server struct {
 	tracks     sync.Map   // file -> captions found inside it
 	extracting sync.Mutex // held while pulling captions out of a movie
 
-	matchMu sync.Mutex
+	matchMu  sync.Mutex
+	timingMu sync.Mutex
+	voicesMu sync.Mutex // held while listening, since once is work enough
+	heard    struct {   // the last movie listened to
+		key string
+		v   voices
+		err error
+	}
 
 	posMu     sync.Mutex
 	positions map[string]Position
@@ -78,6 +86,7 @@ func New(c Config) *Server {
 		positions: map[string]Position{},
 	}
 	s.gate.set(c.Secret, c.Password)
+	tidyScratch(c.StateDir)
 	readJSON(s.positionsFile(), &s.positions)
 	if s.positions == nil {
 		s.positions = map[string]Position{}
@@ -96,6 +105,8 @@ func New(c Config) *Server {
 	s.mux.HandleFunc("DELETE /api/captions/{id}/{key}", s.members(s.deleteCaption))
 	s.mux.HandleFunc("GET /api/online/{id}", s.members(s.onlineCaptions))
 	s.mux.HandleFunc("POST /api/online/{id}/{online}", s.members(s.attach))
+	s.mux.HandleFunc("POST /api/sync/{id}/{key}", s.members(s.sync))
+	s.mux.HandleFunc("DELETE /api/sync/{id}/{key}", s.members(s.unsync))
 	s.mux.HandleFunc("GET /api/titles", s.members(s.searchTitles))
 	s.mux.HandleFunc("POST /api/match/{id}", s.members(s.setMatch))
 	s.mux.HandleFunc("GET /captions/{id}/{key}", s.members(s.getCaption))

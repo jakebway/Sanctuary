@@ -23,10 +23,11 @@ import (
 
 // Caption is one choice in the captions menu.
 type Caption struct {
-	Key    string `json:"key"`
-	Name   string `json:"name"` // may be empty
-	Lang   string `json:"lang"` // "en", "eng" or empty
-	Source string `json:"source"`
+	Key    string  `json:"key"`
+	Name   string  `json:"name"` // may be empty
+	Lang   string  `json:"lang"` // "en", "eng" or empty
+	Source string  `json:"source"`
+	Synced *Timing `json:"synced"` // what auto sync worked out, if it has been tried
 
 	path  string // file or added
 	track *textTrack
@@ -83,6 +84,11 @@ func (s *Server) captionsFor(it Item, path string) []Caption {
 	}
 	for i, t := range s.insideTracks(path) {
 		list = append(list, Caption{Key: "t" + strconv.Itoa(i), Name: t.name, Lang: t.lang, Source: "inside", track: &t})
+	}
+	for i := range list {
+		if t, ok := s.timing(it.ID, list[i].Key); ok {
+			list[i].Synced = &t
+		}
 	}
 	return list
 }
@@ -149,7 +155,14 @@ func (s *Server) captionText(it Item, path string, c Caption) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return toVTT(data)
+		cues := parseCues(data)
+		if t, ok := s.timing(it.ID, c.Key); ok {
+			t.apply(cues)
+		}
+		if len(cues) == 0 {
+			return "", errors.New("no captions in it")
+		}
+		return writeVTT(cues), nil
 	}
 	// Pulling captions out of a movie means walking through all of it, so keep the result.
 	info, err := os.Stat(path)
@@ -234,6 +247,7 @@ func (s *Server) deleteCaption(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	os.Remove(c.path)
+	s.saveTiming(r.PathValue("id"), c.Key, nil)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -256,6 +270,14 @@ var cueTime = regexp.MustCompile(`(?m)^\s*(?:(\d{1,3}):)?(\d{1,2}):(\d{2})[.,](\
 
 // toVTT accepts SRT, WebVTT and ASS/SSA in the usual encodings.
 func toVTT(data []byte) (string, error) {
+	cues := parseCues(data)
+	if len(cues) == 0 {
+		return "", errors.New("no captions in it")
+	}
+	return writeVTT(cues), nil
+}
+
+func parseCues(data []byte) []cue {
 	text := strings.NewReplacer("\r\n", "\n", "\r", "\n", "\x00", "").Replace(decodeText(data))
 	var cues []cue
 	if strings.Contains(text, "[Script Info]") || strings.Contains(text, "\nDialogue:") {
@@ -284,10 +306,7 @@ func toVTT(data []byte) (string, error) {
 			cues = append(cues, cue{clock(part(1), part(2), part(3), part(4)), clock(part(5), part(6), part(7), part(8)), body})
 		}
 	}
-	if len(cues) == 0 {
-		return "", errors.New("no captions in it")
-	}
-	return writeVTT(cues), nil
+	return cues
 }
 
 func isNumber(s string) bool { _, err := strconv.Atoi(s); return err == nil }

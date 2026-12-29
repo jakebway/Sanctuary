@@ -1,0 +1,37 @@
+name: Sync lab
+on:
+  push:
+    branches: [sync-lab]
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.27.x", cache: false }
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg >/dev/null
+      - name: Fetch films
+        run: |
+          mkdir -p /tmp/lab && cd /tmp/lab
+          s16() { ffmpeg -v error -y -i "$1" -vn -ac 1 -ar 8000 -f s16le "$2.s16" && ls -l "$2.s16"; }
+          curl -fsSL -m 200 -o tos.mov https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov && s16 tos.mov tos
+          curl -fsSL -m 60 -o tos.srt https://download.blender.org/demo/movies/ToS/subtitles/TOS-en.srt || true
+          curl -fsSL -m 200 -o sintel.mkv https://download.blender.org/durian/movies/Sintel.2010.720p.mkv && s16 sintel.mkv sintel && ffmpeg -v error -y -i sintel.mkv -map 0:s:m:language:eng sintel.srt || true
+          cat > ia.py <<'P'
+          import json,urllib.request,urllib.parse,sys
+          for name,q in (("living","night of the living dead 1968"),("charade","charade 1963"),("friday","his girl friday 1940")):
+            u="https://archive.org/advancedsearch.php?"+urllib.parse.urlencode({"q":f'title:({q}) AND mediatype:movies',"fl[]":"identifier","rows":8,"sort[]":"downloads desc","output":"json"})
+            try:
+              for d in json.load(urllib.request.urlopen(u,timeout=40))["response"]["docs"]:
+                m=json.load(urllib.request.urlopen("https://archive.org/metadata/"+d["identifier"],timeout=40))
+                v=[f for f in m.get("files",[]) if f["name"].endswith(".mp4") and float(f.get("length","0").split(":")[0] if ":" not in f.get("length","0") else 6000)>5000 and int(f["size"])<900e6]
+                if v:
+                  v.sort(key=lambda f:int(f["size"])); print(name,"https://archive.org/download/"+d["identifier"]+"/"+urllib.parse.quote(v[0]["name"])); break
+            except Exception as e: print("fail",name,e,file=sys.stderr)
+          P
+          python3 ia.py | tee ia.txt | while read n u; do curl -fsSL -m 300 -o $n.mp4 "$u" && s16 $n.mp4 $n; done || true
+          ls -l
+      - run: cd Engine && SYNCLAB=/tmp/lab go test -v -run 'TestLabFetch' ./media && SYNCLAB=/tmp/lab go test -v -run 'TestSyncLab' ./media
