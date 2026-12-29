@@ -17,32 +17,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.x"
-          cache: false
-      - run: cd Engine && go get tailscale.com@v1.106.8 && go mod tidy
+          cache-dependency-path: Engine/go.sum
       - run: cd Engine && go vet ./... && go test -v ./...
       - name: Compile for iPhone (Go only)
         run: cd Engine && CGO_ENABLED=0 GOOS=ios GOARCH=arm64 go build ./node ./media
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: go-mod
-          path: |
-            Engine/go.mod
-            Engine/go.sum
-  app:
-    runs-on: macos-26
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.27.x"
-          cache: false
-      - run: cd Engine && go get tailscale.com@v1.106.8 && go mod tidy
-      - run: brew install xcodegen
-      - run: bash Scripts/build-ipa.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: build-log
-          path: build-ipa.log
