@@ -8,6 +8,8 @@ const odd = { pob: 'pt-BR', zht: 'zh-Hant', zhe: 'zh', scc: 'sr', spl: 'es-419',
 let track = null;      // one text track, refilled for each choice. Also what iPhones show in their own full screen.
 let tell = () => {};    // shows a short message in the player
 let item = null, list = [], chosen = null, shift = 0, cues = [], turn = 0;
+let search = 0, searching = false; // the automatic search, which can be called off
+let repaint = () => {}; // redraws the menu if it's open
 
 const looks = () => ({ size: 1, box: false, ...choices.get('caption-look', {}) });
 
@@ -41,36 +43,52 @@ export async function openCaptions(forItem, tellThem) {
   if (mine !== turn) return;
   style();
   list = found;
-  shift = choices.get(`caption-shift-${item.id}`, 0);
   // Same choice as last time for this video. Otherwise find some, if that's on.
   const before = choices.get(`caption-${item.id}`);
   if (before === 'off') return;
   const same = list.find((c) => c.key === before);
+  // Timing used to be kept per video. It belongs to one captions file, and auto sync makes it unnecessary.
+  const old = choices.get(`caption-shift-${item.id}`, 0);
+  if (old && same) {
+    choices.set(`caption-shift-${item.id}`, null);
+    if (!same.synced?.sure) choices.set(shiftKey(same), old);
+  }
   try {
     if (same) { await choose(same, false); await fit(same); }
     else if (automatic()) await findByItself();
   } catch (error) { if (item === forItem) tell(error.message); }
 }
 
+const shiftKey = (c) => `caption-shift-${item.id}-${c.key}`;
+
 /** Uses captions the video already has in the preferred language, or attaches the best ones from online. */
 async function findByItself() {
+  const job = ++search;
+  searching = true;
+  repaint();
+  try { await find(job); } finally { if (job === search) { searching = false; repaint(); } }
+}
+function stopSearch() { search++; searching = false; }
+
+async function find(job) {
   const wanted = preferred(), language = languageName(wanted), mine = item;
   const here = list.find((c) => plain(c.lang) === wanted && !/forced|sign/i.test(c.name));
   if (here) { await choose(here, false); return fit(here); }
   tell(`Looking for ${language} captions...`);
   const found = await api(`/api/online/${mine.id}`);
-  if (item !== mine) return;
+  if (item !== mine || job !== search) return;
   if (!found.match) return tell("Couldn't tell which movie this is. Open captions, then Search online, to pick it.");
   const fitting = found.captions.filter((c) => plain(c.lang) === wanted);
   let first = null, worked = false;
   for (const c of fitting.slice(0, 4)) {
+    if (job !== search) return;
     let kept;
     try { kept = await attach(c); } catch (error) { console.info('Trying the next captions:', error); continue; }
-    if (item !== mine) return;
+    if (item !== mine || job !== search) return;
     if (!worked) tell(`${language} captions added: ${titleOf(found.match)}`);
     worked = true;
     const timing = c.exact ? { sure: true } : await fit(kept, fitting.length > 1);
-    if (item !== mine || chosen?.key !== kept.key) return; // somebody picked something else meanwhile
+    if (item !== mine || job !== search || chosen?.key !== kept.key) return; // somebody picked something else meanwhile
     if (!timing || timing.sure) { if (first) await forget(first); return; }
     // These don't match the voices, so they're probably for another cut. See if the next ones do better.
     if (first) await forget(kept); else first = kept;
@@ -92,17 +110,32 @@ async function fit(c, quiet = false) {
   if (c.synced) return c.synced;
   const mine = item;
   tell('Matching the captions to the voices. This can take a minute.');
+  // The list can be fetched again meanwhile, so mark whatever stands for these captions now.
+  const mark = (what) => { for (const x of new Set([...list, chosen, c])) if (x?.key === c.key) Object.assign(x, what); };
+  mark({ syncing: true, trouble: '' });
+  repaint();
   let timing;
   try { timing = await api(`/api/sync/${mine.id}/${c.key}`, { method: 'POST' }); } catch (error) {
-    if (item === mine && !quiet) tell(error.message);
+    if (item !== mine) return null;
+    mark({ syncing: false, trouble: error.message });
+    repaint();
+    if (!quiet) tell(error.message);
     return null;
   }
   if (item !== mine) return timing;
-  for (const x of list) if (x.key === c.key) x.synced = timing;
+  if (!autoSync()) { // switched off meanwhile
+    mark({ syncing: false });
+    await api(`/api/sync/${mine.id}/${c.key}`, { method: 'DELETE' }).catch(() => {});
+    return null;
+  }
+  mark({ syncing: false, synced: timing });
+  if (timing.sure) choices.set(shiftKey(c), null); // it replaces what was set by hand
+  repaint();
   if (chosen?.key !== c.key) return timing;
-  chosen.synced = timing;
   if (timing.sure) {
+    shift = 0;
     await load(chosen);
+    repaint();
     tell(Math.abs(timing.shift) < 0.3 && timing.scale === 1 ? 'The captions were already in sync.' : 'Captions synced to the voices.');
   } else if (!quiet) tell("These captions don't clearly match the voices. Another version may fit better.");
   return timing;
@@ -122,6 +155,7 @@ async function attach(c) {
 
 export function closeCaptions() {
   turn++;
+  stopSearch();
   clear();
   list = []; chosen = null; item = null;
 }
@@ -135,6 +169,7 @@ function clear() {
 async function choose(c, remember = true) {
   const mine = ++turn;
   chosen = c;
+  shift = c ? choices.get(shiftKey(c), 0) : 0;
   clear();
   if (remember) {
     choices.set(`caption-${item.id}`, c ? c.key : 'off');
@@ -220,31 +255,36 @@ function languagePicker(codes, value, label, pick) {
 export function captionMenu(panel, changed) {
   const mine = ++view;
   const again = () => { changed(); if (showing(mine)) captionMenu(panel, changed); };
+  repaint = () => { if (document.activeElement?.tagName !== 'SELECT') again(); };
+  // Searching and syncing take a while, so the menu doesn't wait for them.
+  const findNow = () => { findByItself().catch((error) => tell(error.message)); };
   const problem = status();
   const run = (doing, work) => async () => {
     problem.textContent = doing;
     try { await work(); again(); } catch (error) { problem.textContent = error.message; }
   };
   const language = preferred();
-  const auto = row('Automatic captions', `Finds ${languageName(language)} captions for every video`, null, run('Looking for captions...', async () => {
-    choices.set('caption-auto', !automatic());
-    if (!automatic()) return;
-    choices.set(`caption-${item.id}`, null);
-    if (!chosen) await findByItself();
-  }));
+  const auto = row('Automatic captions', searching ? `Looking for ${languageName(language)} captions...` : `Finds ${languageName(language)} captions for every video`, null, () => {
+    const on = !automatic();
+    choices.set('caption-auto', on);
+    if (on && !chosen) { choices.set(`caption-${item.id}`, null); findNow(); }
+    if (!on) { stopSearch(); tell('Automatic captions are off.'); }
+    again();
+  });
   auto.setAttribute('role', 'switch');
   auto.setAttribute('aria-checked', String(automatic()));
   auto.classList.add('switch');
   const codes = [...new Set([language, plain(navigator.language), ...common])].filter(Boolean).map((c) => [c, languageName(c)]).sort((a, b) => a[1].localeCompare(b[1]));
-  const picker = languagePicker(codes, language, 'Captions language', async (code) => {
+  const picker = languagePicker(codes, language, 'Captions language', (code) => {
     choices.set('caption-language', code);
-    await run('Looking for captions...', async () => { if (automatic()) await findByItself(); })();
+    if (automatic()) findNow();
+    again();
   });
   const rows = [auto, make('div', 'setting', make('span', '', 'Language'), picker), make('h3', '', 'For this video'),
     row('Off', '', !chosen, run('', () => choose(null)))];
   const from = { inside: 'Built in', file: 'Next to the video', added: 'Added from a file' };
   for (const c of list) {
-    const one = row(captionLabel(c), from[c.source] ?? `Found online: ${c.name}`, chosen?.key === c.key, run('Loading captions...', async () => { await choose(c); fit(c).then(again); }));
+    const one = row(captionLabel(c), from[c.source] ?? `Found online: ${c.name}`, chosen?.key === c.key, run('Loading captions...', async () => { await choose(c); fit(c); }));
     if (c.source !== 'added' && c.source !== 'found') { rows.push(one); continue; }
     const remove = make('button', 'choice', 'Remove');
     remove.setAttribute('aria-label', `Remove ${captionLabel(c)}`);
@@ -263,7 +303,7 @@ export function captionMenu(panel, changed) {
       list = await api(`/api/captions/${item.id}`);
       const kept = list.find((c) => c.key === key);
       await choose(kept);
-      fit(kept).then(again);
+      fit(kept);
     })();
     event.target.value = '';
   };
@@ -279,18 +319,20 @@ export function captionMenu(panel, changed) {
     };
     const look = looks();
     const resize = (by) => { choices.set('caption-look', { ...look, size: Math.min(2, Math.max(0.6, +(look.size + by).toFixed(1))) }); style(); };
-    const move = (by) => { shift = +(shift + by).toFixed(2); choices.set(`caption-shift-${item.id}`, shift); fill(); };
+    const move = (by) => { shift = +(shift + by).toFixed(2); choices.set(shiftKey(chosen), shift || null); fill(); };
     rows.push(make('h3', '', 'Look and timing'));
     if (chosen.source !== 'inside') {
       const s = chosen.synced, on = autoSync();
-      const sync = row('Auto sync', !on ? 'Matches captions to the voices' : s?.sure ? 'Matched to the voices' : s ? "Couldn't match these. Try another version" : 'Matches captions to the voices', null, run('', async () => {
-        choices.set('caption-sync', !on);
+      const note = !on ? 'Matches captions to the voices' : chosen.syncing ? 'Listening for the voices...' : s?.sure ? 'Matched to the voices'
+        : s ? "Couldn't match these. Try another version" : chosen.trouble || 'Matches captions to the voices';
+      const sync = row('Auto sync', note, null, async () => {
         const c = chosen;
-        if (!on) { fit(c).then(again); return; }
-        await api(`/api/sync/${item.id}/${c.key}`, { method: 'DELETE' });
+        choices.set('caption-sync', !on);
+        if (!on) { fit(c); return again(); }
         c.synced = null;
-        await load(c);
-      }));
+        again();
+        try { await api(`/api/sync/${item.id}/${c.key}`, { method: 'DELETE' }); if (chosen === c) await load(c); } catch (error) { tell(error.message); }
+      });
       sync.setAttribute('role', 'switch');
       sync.setAttribute('aria-checked', String(on));
       sync.classList.add('switch');
@@ -301,9 +343,10 @@ export function captionMenu(panel, changed) {
       setting('Timing', shift ? `${shift > 0 ? '+' : ''}${shift.toFixed(1)} s` : 'On time', () => move(-0.5), () => move(0.5), ['Show captions sooner', 'Show captions later']),
       row('Dark background', '', look.box, () => { choices.set('caption-look', { ...look, box: !look.box }); style(); again(); }));
   }
-  const top = panel.scrollTop;
+  const top = panel.scrollTop, focus = [...panel.querySelectorAll('button')].indexOf(document.activeElement);
   panel.replaceChildren(...rows);
   panel.scrollTop = top;
+  if (focus >= 0) panel.querySelectorAll('button')[focus]?.focus({ preventScroll: true });
 }
 
 function backRow(label, go) {
