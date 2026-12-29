@@ -23,7 +23,6 @@ function languageName(code) {
 }
 const preferred = () => choices.get('caption-language') || plain(navigator.language) || 'en';
 const automatic = () => choices.get('caption-auto', false);
-const autoSync = () => choices.get('caption-sync', true);
 const titleOf = (m) => m.series ? `${m.name}, season ${m.season} episode ${m.episode}` : m.year ? `${m.name} (${m.year})` : m.name;
 
 export function captionLabel(c) {
@@ -87,7 +86,7 @@ async function find(job) {
     if (item !== mine || job !== search) return;
     if (!worked) tell(`${language} captions added: ${titleOf(found.match)}`);
     worked = true;
-    const timing = c.exact ? { sure: true } : await fit(kept, fitting.length > 1);
+    const timing = c.exact ? { sure: true } : await fit(kept);
     if (item !== mine || job !== search || chosen?.key !== kept.key) return; // somebody picked something else meanwhile
     if (!timing || timing.sure) { if (first) await forget(first); return; }
     // These don't match the voices, so they're probably for another cut. See if the next ones do better.
@@ -104,31 +103,20 @@ async function forget(c) {
   list = list.filter((x) => x.key !== c.key);
 }
 
-/** Auto sync: has the iPhone match captions to the voices. Returns what it found, or null if it wasn't needed or possible. */
-async function fit(c, quiet = false) {
-  if (!c || c.source === 'inside' || !autoSync()) return null;
+/** Quietly has the iPhone match captions to the voices. Returns what it found, or null if it wasn't needed or possible. */
+async function fit(c) {
+  if (!c || c.source === 'inside') return null;
   if (c.synced) return c.synced;
   const mine = item;
-  tell('Matching the captions to the voices. This can take a minute.');
   // The list can be fetched again meanwhile, so mark whatever stands for these captions now.
   const mark = (what) => { for (const x of new Set([...list, chosen, c])) if (x?.key === c.key) Object.assign(x, what); };
-  mark({ syncing: true, trouble: '' });
-  repaint();
   let timing;
   try { timing = await api(`/api/sync/${mine.id}/${c.key}`, { method: 'POST' }); } catch (error) {
-    if (item !== mine) return null;
-    mark({ syncing: false, trouble: error.message });
-    repaint();
-    if (!quiet) tell(error.message);
+    console.info('Not synced:', error.message);
     return null;
   }
   if (item !== mine) return timing;
-  if (!autoSync()) { // switched off meanwhile
-    mark({ syncing: false });
-    await api(`/api/sync/${mine.id}/${c.key}`, { method: 'DELETE' }).catch(() => {});
-    return null;
-  }
-  mark({ syncing: false, synced: timing });
+  mark({ synced: timing });
   if (timing.sure) choices.set(shiftKey(c), null); // it replaces what was set by hand
   repaint();
   if (chosen?.key !== c.key) return timing;
@@ -136,8 +124,8 @@ async function fit(c, quiet = false) {
     shift = 0;
     await load(chosen);
     repaint();
-    tell(Math.abs(timing.shift) < 0.3 && timing.scale === 1 ? 'The captions were already in sync.' : 'Captions synced to the voices.');
-  } else if (!quiet) tell("These captions don't clearly match the voices. Another version may fit better.");
+    if (Math.abs(timing.shift) >= 0.3 || timing.scale !== 1) tell('Captions synced to the voices.');
+  }
   return timing;
 }
 
@@ -321,23 +309,6 @@ export function captionMenu(panel, changed) {
     const resize = (by) => { choices.set('caption-look', { ...look, size: Math.min(2, Math.max(0.6, +(look.size + by).toFixed(1))) }); style(); };
     const move = (by) => { shift = +(shift + by).toFixed(2); choices.set(shiftKey(chosen), shift || null); fill(); };
     rows.push(make('h3', '', 'Look and timing'));
-    if (chosen.source !== 'inside') {
-      const s = chosen.synced, on = autoSync();
-      const note = !on ? 'Matches captions to the voices' : chosen.syncing ? 'Listening for the voices...' : s?.sure ? 'Matched to the voices'
-        : s ? "Couldn't match these. Try another version" : chosen.trouble || 'Matches captions to the voices';
-      const sync = row('Auto sync', note, null, async () => {
-        const c = chosen;
-        choices.set('caption-sync', !on);
-        if (!on) { fit(c); return again(); }
-        c.synced = null;
-        again();
-        try { await api(`/api/sync/${item.id}/${c.key}`, { method: 'DELETE' }); if (chosen === c) await load(c); } catch (error) { tell(error.message); }
-      });
-      sync.setAttribute('role', 'switch');
-      sync.setAttribute('aria-checked', String(on));
-      sync.classList.add('switch');
-      rows.push(sync);
-    }
     rows.push(
       setting('Size', `${Math.round(look.size * 100)}%`, () => resize(-0.1), () => resize(0.1), ['Smaller captions', 'Bigger captions']),
       setting('Timing', shift ? `${shift > 0 ? '+' : ''}${shift.toFixed(1)} s` : 'On time', () => move(-0.5), () => move(0.5), ['Show captions sooner', 'Show captions later']),

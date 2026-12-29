@@ -20,10 +20,13 @@ enum Ear {
         output.alwaysCopiesSampleData = false
         guard reader.canAdd(output) else { return false }
         reader.add(output)
-        reader.timeRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 8000),
-                                       duration: CMTime(seconds: length, preferredTimescale: 8000))
+        // Sound taken out of an MKV is played whole. Its length is only a guess, so asking for a stretch could fail.
+        if !file.lastPathComponent.hasPrefix("sound-") {
+            reader.timeRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 8000),
+                                           duration: CMTime(seconds: length, preferredTimescale: 8000))
+        }
         guard reader.startReading() else { return false }
-        var more = true
+        var more = true, heard = 0
         while more {
             autoreleasepool {
                 guard let buffer = output.copyNextSampleBuffer() else { more = false; return }
@@ -32,9 +35,10 @@ enum Ear {
                 var samples = [Int16](repeating: 0, count: size / 2)
                 guard size >= 2, CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: samples.count * 2, destination: &samples) == noErr else { return }
                 SanctuaryHear(job, &samples, Int32(samples.count))
+                heard += samples.count
             }
         }
-        return reader.status == .completed
+        return heard > 0 // even if it broke off, what was heard is useful
     }
 
     private static func firstSoundTrack(of asset: AVURLAsset) -> AVAssetTrack? {
