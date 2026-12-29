@@ -19,8 +19,8 @@ Movies and music stay on the phone. Watch them from any web browser, anywhere.</
 | Problem | What Sanctuary does |
 | --- | --- |
 | iPhones can't normally be reached from the internet | Tailscale is built into the app. Its Funnel feature gives the phone a public HTTPS address, with no separate app or router settings. |
-| iOS pauses apps in the background | It plays silence to stay awake and restarts it when calls or headphones stop it. Optional low-power location adds a second layer. A Shortcuts action can start it again. |
-| Connections die when the phone changes networks or gets paused | It notices, rebuilds the connection, and logs every gap under **Keep it running**. |
+| iOS pauses apps in the background | It plays silence to stay awake and restarts it when calls or headphones stop it. Optional low-power location adds a second layer. |
+| Connections die when the phone changes networks or gets paused | It notices, rebuilds the connection, and logs every gap under **Settings** (the gear). |
 | Browsers refuse MKV files and Dolby sound | The browser watching the video repackages it on the fly. The phone only sends the file. |
 | A phone's upload is slow | The website downloads over five connections at once and can switch to a smaller copy of a video. See [docs/speed.md](docs/speed.md). |
 | Captions come in many forms | It reads them from inside MKV and MP4 files, from files next to the movie, or from files you add on the website. It can also find them online by itself, or let you browse them. They're saved in the **Captions** folder in the Files app, and every device shows the same ones. Only the title and a fingerprint of the file are sent. |

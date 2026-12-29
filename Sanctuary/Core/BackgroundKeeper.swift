@@ -10,12 +10,6 @@ final class BackgroundKeeper {
     private var engine: AVAudioEngine?
     private var observers: [NSObjectProtocol] = []
 
-    /// A barely audible hum instead of pure silence. iOS sometimes gives up on apps that stay silent for hours.
-    static var hum: Bool {
-        get { UserDefaults.standard.bool(forKey: "hum") }
-        set { UserDefaults.standard.set(newValue, forKey: "hum") }
-    }
-
     func start() {
         guard observers.isEmpty else { return resume() }
         let center = NotificationCenter.default
@@ -44,7 +38,7 @@ final class BackgroundKeeper {
             try session.setCategory(.playback, options: .mixWithOthers)
             try? session.setPreferredIOBufferDuration(0.1) // wakes the phone less often
             try session.setActive(true)
-            let engine = engine ?? Self.makeEngine(hum: Self.hum)
+            let engine = engine ?? Self.makeEngine()
             self.engine = engine
             try engine.start()
         } catch {
@@ -72,19 +66,12 @@ final class BackgroundKeeper {
         DispatchQueue.main.asyncAfter(deadline: .now() + 25) { UIApplication.shared.endBackgroundTask(task) }
     }
 
-    private static func makeEngine(hum: Bool) -> AVAudioEngine {
+    private static func makeEngine() -> AVAudioEngine {
         let engine = AVAudioEngine()
         let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
-        var level: Float = 0, seed: UInt32 = 0x9E37_79B9
-        let source = AVAudioSourceNode(format: format) { _, _, count, buffers in
+        let source = AVAudioSourceNode(format: format) { _, _, _, buffers in
             for buffer in UnsafeMutableAudioBufferListPointer(buffers) {
-                guard let samples = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
-                for i in 0..<Int(count) {
-                    guard hum else { samples[i] = 0; continue }
-                    seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5
-                    level = (level + 0.02 * Float(Int32(bitPattern: seed)) * 0x1p-31) / 1.02
-                    samples[i] = level * 0.05
-                }
+                if let samples = buffer.mData { memset(samples, 0, Int(buffer.mDataByteSize)) }
             }
             return noErr
         }

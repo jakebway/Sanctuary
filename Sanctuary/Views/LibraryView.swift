@@ -69,7 +69,7 @@ struct LibraryView: View {
                 cover(item)
                     .aspectRatio(16 / 9, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.08)))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.rim(0)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title).font(.text(16, .semibold)).lineLimit(2).multilineTextAlignment(.leading)
                     detail(item)

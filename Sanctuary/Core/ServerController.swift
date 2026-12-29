@@ -1,4 +1,3 @@
-import AppIntents
 import Network
 import SwiftUI
 import UserNotifications
@@ -40,7 +39,6 @@ final class ServerController: ObservableObject {
         }
         network.start(queue: DispatchQueue(label: "sanctuary.network"))
     }
-
 
     // MARK: On and off
 
@@ -146,15 +144,6 @@ final class ServerController: ObservableObject {
         }
     }
 
-    var hum: Bool {
-        get { BackgroundKeeper.hum }
-        set {
-            objectWillChange.send()
-            BackgroundKeeper.hum = newValue
-            if isOn { keeper.rebuild() }
-        }
-    }
-
     // MARK: "Sanctuary stopped" alert
     // While running, the app keeps pushing back an alert set for four minutes from now.
     // If iOS closes the app, nobody pushes it back, so it appears.
@@ -189,24 +178,5 @@ final class ServerController: ObservableObject {
         lastAlarm = .distantPast
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["stopped"])
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["stopped"])
-    }
-}
-
-/// Layer 3: "Start Sanctuary" in the Shortcuts app. Being an audio action, iOS lets it start the server without
-/// opening the app, so an automation such as "When my iPhone starts charging" can bring it back.
-struct StartSanctuary: AudioPlaybackIntent {
-    static let title: LocalizedStringResource = "Start Sanctuary"
-    static let description = IntentDescription("Turns on your media server.")
-
-    @MainActor
-    func perform() async throws -> some IntentResult {
-        ServerController.shared.start()
-        return .result()
-    }
-}
-
-struct SanctuaryShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: StartSanctuary(), phrases: ["Start \(.applicationName)"], shortTitle: "Start Sanctuary", systemImageName: "play.circle")
     }
 }

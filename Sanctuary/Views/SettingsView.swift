@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Everything about running in the background, including proof of whether it worked.
-struct KeepRunningView: View {
+/// Running in the background: proof of whether it worked, and what can help.
+struct SettingsView: View {
     @EnvironmentObject private var server: ServerController
 
     var body: some View {
-        SheetPage(title: "Keep it running") {
+        SheetPage(title: "Settings") {
             Card {
                 Text(headline).font(.heading(22, .title3)).fixedSize(horizontal: false, vertical: true)
                 ForEach(server.interruptions.prefix(8)) { stop in
@@ -22,16 +22,6 @@ struct KeepRunningView: View {
                    Binding(get: { server.alertEnabled }, set: { server.setAlert($0) }))
             option("Extra protection", "Helps it survive phone calls and long nights. It uses the lowest-power location setting, which iOS keeps awake. Your location is never saved or sent. Choose \u{201C}Always Allow\u{201D} if iOS asks. The location arrow will show.",
                    Binding(get: { server.locationEnabled }, set: { server.locationEnabled = $0 }))
-            option("Faint hum", "If it still gets paused after hours, try this. It plays a sound almost too quiet to hear instead of silence.",
-                   Binding(get: { server.hum }, set: { server.hum = $0 }))
-            Card {
-                Text("Turn on by itself").font(.text(18, .semibold, .headline))
-                Text("In the Shortcuts app, make an automation for \u{201C}Charger is connected\u{201D}, choose Run Immediately, and add the action \u{201C}Start Sanctuary\u{201D}. If iOS ever closes it, plugging in brings it back.")
-                    .foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
-                BigButton(title: "Open Shortcuts") {
-                    if let url = URL(string: "shortcuts://") { UIApplication.shared.open(url) }
-                }
-            }
         }
     }
 

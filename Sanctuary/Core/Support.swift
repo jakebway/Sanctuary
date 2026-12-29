@@ -10,8 +10,23 @@ enum Theme {
     static let onAccent = Color(red: 0.08, green: 0.05, blue: 0.20)
     static let card = Color(red: 0.075, green: 0.070, blue: 0.095)
     static let quiet = Color(white: 0.66)
-    static let good = Color(red: 0.36, green: 0.84, blue: 0.52)
+    static let gold = Color(red: 0.94, green: 0.80, blue: 0.52)
     static let warn = Color(red: 1.0, green: 0.76, blue: 0.35)
+
+    /// A thin gold edge, lit from above. glow goes from 0, just the edge, to 1.
+    static func rim(_ glow: Double) -> LinearGradient {
+        LinearGradient(colors: [gold.opacity(0.32 + 0.38 * glow), gold.opacity(0.08 + 0.14 * glow)], startPoint: .top, endPoint: .bottom)
+    }
+}
+
+extension View {
+    /// The card everything sits on, with its gold edge.
+    func panel(_ radius: CGFloat = 28, glow: Double = 0) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background { shape.fill(Theme.card).shadow(color: Theme.gold.opacity(0.07 + 0.2 * glow), radius: 16) }
+            .overlay { shape.strokeBorder(Theme.rim(glow)).allowsHitTesting(false) }
+            .animation(.easeInOut(duration: 0.9), value: glow)
+    }
 }
 
 /// Bricolage Grotesque for titles and Figtree for everything else. Both grow with the text size set in iOS.

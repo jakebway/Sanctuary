@@ -3,7 +3,7 @@ import SwiftUI
 /// The whole app: the server on top, the library below. Unfolded, they sit side by side.
 /// Nothing tappable goes in the top-right corner, because the iPhone Duo's camera is there.
 struct HomeView: View {
-    @State private var showingRunning = false
+    @State private var showingSettings = false
 
     var body: some View {
         GeometryReader { space in
@@ -18,7 +18,7 @@ struct HomeView: View {
         }
         .font(.text(17))
         .background(Color.black.ignoresSafeArea())
-        .sheet(isPresented: $showingRunning) { KeepRunningView() }
+        .sheet(isPresented: $showingSettings) { SettingsView() }
     }
 
     private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -29,16 +29,26 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var server: some View {
-        Text("Sanctuary").font(.heading(42, .largeTitle)).kerning(-0.8)
+        HStack(spacing: 14) {
+            Button { showingSettings = true } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Theme.gold)
+                    .frame(width: 44, height: 44)
+                    .panel(22)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Settings")
+            Text("Sanctuary").font(.heading(42, .largeTitle)).kerning(-0.8).lineLimit(1).minimumScaleFactor(0.6)
+        }
         SetupCard()
-        ServerPanel { showingRunning = true }
+        ServerPanel()
     }
 }
 
-/// On or off, the address, the password and how long it's been running, all in one place.
+/// On or off, the address and the password, all in one place.
 private struct ServerPanel: View {
     @EnvironmentObject private var server: ServerController
-    let showRunning: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -60,31 +70,13 @@ private struct ServerPanel: View {
                 line
                 PasswordRow()
             }
-            line
-            Button(action: showRunning) {
-                HStack {
-                    Text(running)
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Theme.quiet)
-                }
-                .padding(.horizontal, 20)
-                .frame(minHeight: 56)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
         }
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .panel(glow: healthy ? 1 : 0)
     }
 
     private var line: some View { Rectangle().fill(Color.white.opacity(0.07)).frame(height: 1).padding(.leading, 20) }
     private var healthy: Bool { server.status.phase == .online && server.status.reachable == true }
     private var colour: Color { !server.isOn ? Color.white.opacity(0.12) : healthy ? Theme.accent : Theme.warn }
-
-    private var running: String {
-        guard server.isOn, let since = server.since else { return "Background and overnight" }
-        let stops = server.interruptions.count
-        return "On for \(Date().timeIntervalSince(since).spoken)" + (stops == 0 ? "" : ", interrupted \(stops == 1 ? "once" : "\(stops) times")")
-    }
 
     private var title: String {
         guard server.isOn else { return "Off" }
@@ -242,7 +234,7 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) { content }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .panel()
     }
 }
 
