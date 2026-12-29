@@ -1,0 +1,31 @@
+name: Check server
+
+# Tests the server half on Linux, without waiting for a Mac.
+on:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: false
+      - run: cd Engine && go get tailscale.com@v1.106.8 && go mod tidy
+      - run: cd Engine && go vet ./... && go test -v ./...
+      - name: Compile for iPhone (Go only)
+        run: cd Engine && CGO_ENABLED=0 GOOS=ios GOARCH=arm64 go build ./node ./media
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: go-mod
+          path: |
+            Engine/go.mod
+            Engine/go.sum
