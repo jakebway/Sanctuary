@@ -18,8 +18,8 @@ import (
 	"unicode/utf8"
 )
 
-// Captions come from three places: files next to the movie ("file"), tracks inside the movie ("inside"), and files
-// somebody added on the website ("added"). The browser always gets WebVTT.
+// Captions come from four places: files next to the movie ("file"), tracks inside the movie ("inside"), files somebody
+// added on the website ("added"), and ones found online ("found", see finder.go). The browser always gets WebVTT.
 
 // Caption is one choice in the captions menu.
 type Caption struct {
@@ -67,12 +67,19 @@ func (s *Server) captionsFor(it Item, path string) []Caption {
 		}
 		list = append(list, c)
 	}
-	added, _ := os.ReadDir(s.captionDir(it.ID))
-	for _, f := range added {
-		if name, ok := strings.CutPrefix(f.Name(), "added-"); ok {
-			name, _ = url.PathUnescape(strings.TrimSuffix(name, ".vtt"))
-			list = append(list, Caption{Key: "a" + itemID(f.Name()), Name: name, Source: "added", path: filepath.Join(s.captionDir(it.ID), f.Name())})
+	kept, _ := os.ReadDir(s.captionDir(it.ID))
+	for _, f := range kept {
+		source, rest, _ := strings.Cut(f.Name(), "-")
+		if source != "added" && source != "found" || !strings.HasSuffix(rest, ".vtt") {
+			continue
 		}
+		name, _ := url.PathUnescape(strings.TrimSuffix(rest, ".vtt"))
+		c := Caption{Key: "a" + itemID(f.Name()), Source: source, path: filepath.Join(s.captionDir(it.ID), f.Name())}
+		if m := langEnd.FindStringSubmatch(name); m != nil {
+			name, c.Lang = strings.TrimSuffix(name, m[0]), strings.ToLower(m[1])
+		}
+		c.Name = name
+		list = append(list, c)
 	}
 	for i, t := range s.insideTracks(path) {
 		list = append(list, Caption{Key: "t" + strconv.Itoa(i), Name: t.name, Lang: t.lang, Source: "inside", track: &t})
@@ -188,27 +195,41 @@ func (s *Server) addCaption(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name := strings.TrimSpace(r.URL.Query().Get("name"))
-	name = strings.TrimSuffix(name, filepath.Ext(name))
+	key, err := s.keepCaption(it.ID, "added-", strings.TrimSuffix(name, filepath.Ext(name)), "", text)
+	if err != nil {
+		http.Error(w, "The iPhone couldn't save it.", http.StatusInternalServerError)
+		return
+	}
+	reply(w, map[string]string{"key": key})
+}
+
+// A name may end in its language: "Movie.eng".
+var langEnd = regexp.MustCompile(`\.([A-Za-z]{3})$`)
+
+// keepCaption saves captions with a video and returns their key.
+func (s *Server) keepCaption(id, source, name, lang, text string) (string, error) {
 	if name == "" {
 		name = "Captions"
 	}
 	if runes := []rune(name); len(runes) > 60 {
 		name = string(runes[:60])
 	}
-	file := "added-" + url.PathEscape(name) + ".vtt"
+	if lang != "" {
+		name += "." + lang
+	}
+	file := source + url.PathEscape(name) + ".vtt"
 	if len(file) > 240 {
-		file = "added-Captions.vtt"
+		file = source + "Captions " + itemID(name) + "." + (lang + "und")[:3] + ".vtt"
 	}
-	if os.MkdirAll(s.captionDir(it.ID), 0o700) != nil || writeFile(filepath.Join(s.captionDir(it.ID), file), []byte(text)) != nil {
-		http.Error(w, "The iPhone couldn't save it.", http.StatusInternalServerError)
-		return
+	if err := os.MkdirAll(s.captionDir(id), 0o700); err != nil {
+		return "", err
 	}
-	reply(w, map[string]string{"key": "a" + itemID(file)})
+	return "a" + itemID(file), writeFile(filepath.Join(s.captionDir(id), file), []byte(text))
 }
 
 func (s *Server) deleteCaption(w http.ResponseWriter, r *http.Request) {
 	_, _, c, ok := s.oneCaption(r)
-	if !ok || c.Source != "added" { // never touch the owner's own files
+	if !ok || (c.Source != "added" && c.Source != "found") { // never touch the owner's own files
 		http.NotFound(w, r)
 		return
 	}

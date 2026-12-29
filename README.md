@@ -23,7 +23,7 @@ Movies and music stay on the phone. Watch them from any web browser, anywhere.</
 | Connections die when the phone changes networks or gets paused | It notices, rebuilds the connection, and logs every gap under **Keep it running**. |
 | Browsers refuse MKV files and Dolby sound | The browser watching the video repackages it on the fly. The phone only sends the file. |
 | A phone's upload is slow | The website downloads over five connections at once and can switch to a smaller copy of a video. See [docs/speed.md](docs/speed.md). |
-| Captions come in many forms | It reads them from inside MKV and MP4 files, from files next to the movie, or from files you add on the website. |
+| Captions come in many forms | It reads them from inside MKV and MP4 files, from files next to the movie, or from files you add on the website. It can also find them online by itself, or let you browse them. |
 | The address is public | Nothing shows without the password. Guessing is limited, and changing the password signs everyone out. |
 
 ## What's where
@@ -39,4 +39,5 @@ To try the website on a computer: `cd Engine && go run ./cmd/dev FOLDER PASSWORD
 ## Thanks to
 
 [Tailscale](https://github.com/tailscale/tailscale) (BSD-3-Clause), [Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0),
+[OpenSubtitles](https://www.opensubtitles.com) captions and title lookup through [Stremio](https://www.stremio.com)'s public add-ons,
 and [nothering](https://github.com/devxoul/nothering) (MIT) for its approach to staying alive in the background.

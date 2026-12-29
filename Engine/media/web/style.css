@@ -112,7 +112,7 @@ input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; bord
 #captions.box span { background: #000000b8; }
 video::cue { background: #000000b8; }
 
-#panel { position: absolute; right: var(--side); bottom: calc(118px + env(safe-area-inset-bottom)); width: min(340px, calc(100% - 2 * var(--side))); max-height: calc(100% - 200px); overflow: auto; background: #1b1924f5; border: 1px solid var(--line); border-radius: 18px; padding: 10px; }
+#panel { position: absolute; right: var(--side); bottom: calc(118px + env(safe-area-inset-bottom)); width: min(400px, calc(100% - 2 * var(--side))); max-height: calc(100% - 190px); overscroll-behavior: contain; user-select: text; -webkit-user-select: text; overflow: auto; background: #1b1924f5; border: 1px solid var(--line); border-radius: 18px; padding: 10px; }
 #panel h3 { font-size: 15px; font-weight: 600; color: var(--quiet); margin: 12px 12px 6px; }
 #panel .choice { width: 100%; border: 0; background: none; justify-content: flex-start; text-align: left; white-space: normal; padding: 10px 12px; font-weight: 500; }
 #panel .choice:hover { background: #ffffff14; }
@@ -122,7 +122,21 @@ video::cue { background: #000000b8; }
 #panel .setting { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; }
 #panel .setting span { flex: 1; }
 #panel .setting b { min-width: 58px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
-#panel .setting button { width: 46px; padding: 0; }
+#panel .pair > :first-child { flex: 1; min-width: 0; }
+#panel .pair > :last-child { width: auto; }
+#panel .choice span { min-width: 0; overflow-wrap: anywhere; }
+#panel .exact small { color: var(--accent); }
+#panel .switch::after { content: ""; margin-left: auto; flex: none; width: 50px; height: 30px; border-radius: 15px; background: radial-gradient(circle at 15px, #fff 11.5px, transparent 12px) #ffffff38; }
+#panel .switch[aria-checked=true] { color: inherit; }
+#panel .switch[aria-checked=true]::after { background: radial-gradient(circle at 35px, #fff 11.5px, transparent 12px) var(--accent); }
+#panel select, #panel input { font: inherit; font-size: 16px; color: inherit; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 8px 12px; min-height: 44px; min-width: 0; max-width: 100%; }
+#panel .setting button { width: auto; min-width: 46px; padding: 0 12px; }
+#panel .setting > span { overflow-wrap: anywhere; min-width: 0; }
+.finder { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 12px 10px; align-items: end; }
+.finder > input, .finder > select { flex: 1 1 150px; }
+.finder label { display: grid; gap: 4px; color: var(--quiet); font-size: 14px; }
+.finder label input { width: 86px; }
+#panel p:empty { display: none; }
 #panel > p { padding: 4px 12px 10px; }
 
 /* Music */

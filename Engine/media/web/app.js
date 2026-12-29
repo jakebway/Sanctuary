@@ -134,7 +134,7 @@ async function openDetails(item) {
   if (!box.open) box.showModal();
   play.focus();
   const list = await api(`/api/captions/${item.id}`).catch(() => []);
-  captions.textContent = list.length ? `${list.length} available` : 'None yet. You can add a file while watching.';
+  captions.textContent = list.length ? `${list.length} available` : 'None yet. The player can find some online.';
 }
 
 function askName(item) {

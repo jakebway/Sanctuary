@@ -37,6 +37,7 @@ type Config struct {
 // Server answers the browser.
 type Server struct {
 	Library *Library
+	Finder  *Finder
 
 	gate     gate
 	mux      *http.ServeMux
@@ -48,6 +49,8 @@ type Server struct {
 	pages      sync.Map   // path -> page, squeezed
 	tracks     sync.Map   // file -> captions found inside it
 	extracting sync.Mutex // held while pulling captions out of a movie
+
+	matchMu sync.Mutex
 
 	posMu     sync.Mutex
 	positions map[string]Position
@@ -69,6 +72,7 @@ type Stats struct {
 func New(c Config) *Server {
 	s := &Server{
 		Library:   &Library{Config: c},
+		Finder:    newFinder(),
 		stateDir:  c.StateDir,
 		mux:       http.NewServeMux(),
 		positions: map[string]Position{},
@@ -90,6 +94,10 @@ func New(c Config) *Server {
 	s.mux.HandleFunc("GET /api/captions/{id}", s.members(s.listCaptions))
 	s.mux.HandleFunc("POST /api/captions/{id}", s.members(s.addCaption))
 	s.mux.HandleFunc("DELETE /api/captions/{id}/{key}", s.members(s.deleteCaption))
+	s.mux.HandleFunc("GET /api/online/{id}", s.members(s.onlineCaptions))
+	s.mux.HandleFunc("POST /api/online/{id}/{online}", s.members(s.attach))
+	s.mux.HandleFunc("GET /api/titles", s.members(s.searchTitles))
+	s.mux.HandleFunc("POST /api/match/{id}", s.members(s.setMatch))
 	s.mux.HandleFunc("GET /captions/{id}/{key}", s.members(s.getCaption))
 	s.mux.HandleFunc("GET /media/{id}", s.members(s.file))
 	s.mux.HandleFunc("GET /art/{id}", s.members(s.art))

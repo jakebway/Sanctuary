@@ -22,9 +22,10 @@ export function openTheater(what, known, whenClosed) {
   $('now-title').textContent = item.title;
   document.title = item.title;
   stalls = 0; pictured = item.art;
+  $('tip').hidden = true;
   const speed = saved.get('speed', 0), wanted = saved.get('quality', 'auto');
   version = item.small && (wanted === 'small' || (wanted === 'auto' && tooSlow(speed))) ? 'small' : 'full';
-  openCaptions(item).then(marks);
+  openCaptions(item, tip).then(marks);
   start(positions[item.id]?.at ?? 0);
   wake();
   $('play').focus({ preventScroll: true });
@@ -251,6 +252,7 @@ addEventListener('keydown', (event) => {
   if (theater.hidden || event.metaKey || event.ctrlKey || event.altKey) return;
   const onButton = event.target.closest?.('button'), onRange = event.target.type === 'range';
   const key = event.key.toLowerCase();
+  if (event.target.matches?.('select, input:not([type=range])') && key !== 'escape') return; // typing
   if (key === 'escape') { if (!panel.hidden) closePanel(); else if (!document.fullscreenElement) closeTheater(); return; }
   if ((key === ' ' && !onButton) || key === 'k') toggle();
   else if (key === 'arrowleft' && !onRange || key === 'j') jump(-10);
