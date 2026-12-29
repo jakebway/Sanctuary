@@ -17,7 +17,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.x"
-          cache-dependency-path: Engine/go.sum
+          cache: false
+      - run: cd Engine && go get tailscale.com@v1.106.8 && go mod tidy
       - run: cd Engine && go vet ./... && go test -v ./...
       - name: Compile for iPhone (Go only)
         run: cd Engine && CGO_ENABLED=0 GOOS=ios GOARCH=arm64 go build ./node ./media
