@@ -6,7 +6,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**", "Engine/**", "Web/**", "Scripts/build-engine.sh", ".github/workflows/engine.yml"]
+  workflow_run: # the server changed and its new engine is ready
+    workflows: [Engine]
+    types: [completed]
 
 permissions:
   contents: write
@@ -17,18 +20,16 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.27.x"
-          cache: false
-      - name: Get the Tailscale library
-        run: cd Engine && go get tailscale.com@v1.106.8 && go mod tidy
-      - name: Test the server
-        run: cd Engine && go vet ./... && go test ./...
+      - name: Get the server engine
+        run: |
+          mkdir -p build-engine
+          curl -fsSL -o build-engine/engine.zip https://raw.githubusercontent.com/jakebway/Sanctuary/engine/engine.zip
+          unzip -o build-engine/engine.zip -d build-engine
       - run: brew install xcodegen
       - name: Build the app
         run: bash Scripts/build-ipa.sh

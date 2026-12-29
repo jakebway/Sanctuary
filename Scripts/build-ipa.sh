@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds an UNSIGNED Sanctuary.ipa (FlareStore or any sideloader signs it when you install). Needs a Mac with Xcode, Go and XcodeGen.
+# Builds an UNSIGNED Sanctuary.ipa (FlareStore or any sideloader signs it when you install). Needs a Mac with Xcode and XcodeGen.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
@@ -11,23 +11,13 @@ fail() {
     echo "## Build failed"
     echo "Copy the lines below and paste them to Claude:"
     echo '```'
-    grep -E "error:|fatal error|undefined|cannot |go: |\.go:[0-9]+" "$LOG" | sort -u | head -40
+    grep -E "error:|fatal error|undefined|cannot " "$LOG" | sort -u | head -40
     echo '```'
   } >> "$SUMMARY"
   exit 1
 }
 
-echo "::group::Server engine (Go)"
-rm -rf build build-engine Sanctuary.xcodeproj
-mkdir build-engine
-SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-( cd Engine && CGO_ENABLED=1 GOOS=ios GOARCH=arm64 \
-    CC="$(xcrun --sdk iphoneos --find clang)" \
-    CGO_CFLAGS="-isysroot $SDK -arch arm64 -miphoneos-version-min=17.0" \
-    CGO_LDFLAGS="-isysroot $SDK -arch arm64 -miphoneos-version-min=17.0" \
-    go build -trimpath -ldflags "-s -w" -buildmode=c-archive -o ../build-engine/libSanctuaryEngine.a . ) 2>&1 | tee -a "$LOG"
-[ "${PIPESTATUS[0]}" -eq 0 ] || fail
-echo "::endgroup::"
+[ -f build-engine/libSanctuaryEngine.a ] || { echo "Get the server engine first: see build.yml, or run Scripts/build-engine.sh on Linux" >&2; exit 1; }
 
 echo "::group::App (Xcode)"
 xcodegen generate --spec project.yml || exit 1

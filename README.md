@@ -29,7 +29,8 @@ Movies and music stay on the phone. Watch them from any web browser, anywhere.</
 - `Sanctuary/`: the iPhone app (SwiftUI)
 - `Engine/`: the web server and Tailscale connection (Go). `Engine/media/web` is the website.
 - `Web/`: source of the video repackager. Run `npm install && npm run build` after changing it.
-- `Scripts/build-ipa.sh`: builds the unsigned IPA. GitHub Actions runs it on every push.
+- `Scripts/build-engine.sh`: builds the server for iPhone on Linux. GitHub does this by itself and keeps the result on the `engine` branch.
+- `Scripts/build-ipa.sh`: builds the unsigned IPA on a Mac. GitHub Actions runs it on every push. iOXcode can build the app on an iPhone instead.
 
 To try the website on a computer: `cd Engine && go run ./cmd/dev FOLDER PASSWORD`
 
