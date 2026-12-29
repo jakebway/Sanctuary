@@ -1,0 +1,39 @@
+<p align="center"><img src="docs/icon.png" width="128" alt=""></p>
+
+<h1 align="center">Sanctuary</h1>
+
+<p align="center">Your iPhone, as your own private streaming service.<br>
+Movies and music stay on the phone. Watch them from any web browser, anywhere.</p>
+
+<p align="center"><a href="https://github.com/jakebway/Sanctuary/releases/latest"><b>Download the newest build</b></a></p>
+
+## Set up
+
+1. Download `Sanctuary.ipa` from [Releases](https://github.com/jakebway/Sanctuary/releases/latest) and install it with FlareStore.
+2. Open Sanctuary and add a movie or song.
+3. Tap **Turn on** and follow the two short steps. The first signs you in to Tailscale, a free service that gives the phone its web address.
+4. Open that address on any other device and type the password shown in the app.
+
+## How it works
+
+| Problem | What Sanctuary does |
+| --- | --- |
+| iPhones can't normally be reached from the internet | Tailscale is built into the app. Its Funnel feature gives the phone a public HTTPS address, with no separate app or router settings. |
+| iOS pauses apps in the background | It plays silence to stay awake and restarts it when calls or headphones stop it. Optional low-power location adds a second layer. A Shortcuts action can start it again. |
+| Connections die when the phone changes networks or gets paused | It notices, rebuilds the connection, and logs every gap under **Keep it running**. |
+| Browsers refuse MKV files and Dolby sound | The browser watching the video repackages it on the fly. The phone only sends the file. |
+| The address is public | Nothing shows without the password. Guessing is limited, and changing the password signs everyone out. |
+
+## What's where
+
+- `Sanctuary/`: the iPhone app (SwiftUI)
+- `Engine/`: the web server and Tailscale connection (Go). `Engine/media/web` is the website.
+- `Web/`: source of the video repackager. Run `npm install && npm run build` after changing it.
+- `Scripts/build-ipa.sh`: builds the unsigned IPA. GitHub Actions runs it on every push.
+
+To try the website on a computer: `cd Engine && go run ./cmd/dev FOLDER PASSWORD`
+
+## Thanks to
+
+[Tailscale](https://github.com/tailscale/tailscale) (BSD-3-Clause), [Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0),
+and [nothering](https://github.com/devxoul/nothering) (MIT) for its approach to staying alive in the background.

@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+build/
+build-engine/
+Payload/
+*.ipa
+*.xcodeproj
+build-ipa.log
+Sanctuary/Info.plist

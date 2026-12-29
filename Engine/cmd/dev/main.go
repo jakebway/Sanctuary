@@ -1,0 +1,22 @@
+// Runs just the website on a computer, for trying changes: go run ./cmd/dev FOLDER PASSWORD
+package main
+
+import (
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+
+	"sanctuary/media"
+)
+
+func main() {
+	state, _ := os.MkdirTemp("", "sanctuary")
+	s := media.New(media.Config{MediaDir: os.Args[1], StateDir: state, Password: os.Args[2], Secret: "dev"})
+	h := s.HTTPServer(func(c net.Conn) string { h, _, _ := net.SplitHostPort(c.RemoteAddr().String()); return h })
+	h.Addr = "127.0.0.1:8765"
+	fmt.Println("http://" + h.Addr)
+	if err := h.ListenAndServe(); err != http.ErrServerClosed {
+		fmt.Println(err)
+	}
+}

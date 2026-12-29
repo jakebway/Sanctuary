@@ -1,0 +1,225 @@
+// Plays files that browsers normally refuse (mostly MKV, or videos with Dolby AC-3 sound).
+// The picture is NOT re-encoded: this browser repackages it piece by piece while you watch, so the phone
+// only has to send the file. Sound is converted here too, but only when the browser can't play it.
+import {
+  ALL_FORMATS, AudioSampleSink, AudioSampleSource, canEncodeAudio, EncodedAudioPacketSource, EncodedPacketSink,
+  EncodedVideoPacketSource, Input, Mp4OutputFormat, Output, AppendOnlyStreamTarget, UrlSource,
+} from 'mediabunny';
+
+const AHEAD = 40;   // seconds to load ahead of what's being watched
+const BEHIND = 30;  // seconds to keep for rewinding
+
+const Media = globalThis.ManagedMediaSource ?? globalThis.MediaSource;
+
+export class CantPlay extends Error {}
+
+function open(url) {
+  return new Input({ formats: ALL_FORMATS, source: new UrlSource(url, { maxCacheSize: 24 * 1024 * 1024 }) });
+}
+
+/** For files the browser opens by itself: does it also understand the sound? (Chrome plays AC-3 files silently.) */
+export async function soundWorks(url, video) {
+  const input = open(url);
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    if (!track) return true;
+    const name = await track.getCodecParameterString();
+    return !name || video.canPlayType(`video/mp4; codecs="${name}"`) !== '';
+  } finally {
+    input.dispose();
+  }
+}
+
+/** Starts playing url in the video element. Returns a function that stops it. */
+export async function play(video, url, startAt = 0) {
+  if (!Media) throw new CantPlay('This browser is too old for this video. Try Chrome, Edge or Safari.');
+  const input = open(url);
+  let vTrack, aTrack, duration;
+  try {
+    if (!(await input.canRead())) throw new CantPlay("Browsers can't open this kind of file. An MP4 or MKV version will work.");
+    [vTrack, aTrack, duration] = await Promise.all([input.getPrimaryVideoTrack(), input.getPrimaryAudioTrack(), input.computeDuration()]);
+    if (!vTrack) throw new CantPlay("There's no video in this file.");
+  } catch (error) {
+    input.dispose();
+    throw error;
+  }
+
+  const vName = await vTrack.getCodecParameterString();
+  const vCodec = await vTrack.getCodec();
+  if (!vName || !Media.isTypeSupported(`video/mp4; codecs="${vName}"`)) {
+    input.dispose();
+    const kind = { hevc: 'HEVC (H.265)', av1: 'AV1', vp9: 'VP9' }[vCodec] ?? 'an uncommon format';
+    throw new CantPlay(`This video uses ${kind}, which this browser can't show. ${vCodec === 'hevc' ? 'Safari on an iPhone, iPad or Mac usually can.' : 'Another browser might.'}`);
+  }
+
+  let aName = null, aCodec = null, convert = false;
+  if (aTrack) {
+    aName = await aTrack.getCodecParameterString();
+    aCodec = await aTrack.getCodec();
+    if (!aName || !Media.isTypeSupported(`video/mp4; codecs="${vName},${aName}"`)) {
+      if (aCodec === 'ac3' || aCodec === 'eac3') (await import('@mediabunny/ac3')).registerAc3Decoder();
+      if (await aTrack.canDecode()) {
+        if (!(await canEncodeAudio('aac'))) (await import('@mediabunny/aac-encoder')).registerAacEncoder();
+        convert = true;
+        aName = 'mp4a.40.2';
+      } else {
+        aTrack = null; // picture without sound is better than nothing; the page says so
+      }
+    }
+  }
+  const silent = !aTrack && !!aCodec;
+
+  const source = new Media();
+  video.disableRemotePlayback = true; // Safari asks for this with ManagedMediaSource
+  const objectURL = URL.createObjectURL(source);
+  video.src = objectURL;
+  await new Promise((done) => source.addEventListener('sourceopen', done, { once: true }));
+  source.duration = duration;
+  const buffer = source.addSourceBuffer(`video/mp4; codecs="${aTrack ? `${vName},${aName}` : vName}"`);
+
+  const vSink = new EncodedPacketSink(vTrack);
+  let run = 0;          // each seek starts a new run; older ones notice and quit
+  let stopped = false;
+  let output = null;
+  let target = 0;       // where the newest run starts
+
+  const settled = () => buffer.updating
+    ? new Promise((done) => buffer.addEventListener('updateend', done, { once: true })) : Promise.resolve();
+  const bufferedTo = () => {
+    const t = video.currentTime;
+    for (let i = 0; i < buffer.buffered.length; i++) {
+      if (t >= buffer.buffered.start(i) - 0.5 && t <= buffer.buffered.end(i) + 0.1) return buffer.buffered.end(i);
+    }
+    return null;
+  };
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+  async function append(data, mine) {
+    for (;;) {
+      await settled();
+      if (mine !== run || stopped) return;
+      try {
+        buffer.appendBuffer(data);
+        await settled();
+        return;
+      } catch (error) {
+        if (error.name !== 'QuotaExceededError') throw error;
+        // The browser's memory is full: forget what was already watched, then try again.
+        const old = video.currentTime - 10;
+        if (old > 0 && buffer.buffered.length && buffer.buffered.start(0) < old) {
+          buffer.remove(0, old);
+          await settled();
+        } else {
+          await pause(1000);
+        }
+      }
+    }
+  }
+
+  async function load(time) {
+    const mine = ++run;
+    const live = () => mine === run && !stopped;
+    output?.cancel().catch(() => {});
+    await settled();
+    if (!live()) return;
+    if (buffer.buffered.length) {
+      buffer.remove(0, Infinity);
+      await settled();
+    }
+    const first = (await vSink.getKeyPacket(time, { verifyKeyPackets: true })) ?? (await vSink.getFirstKeyPacket({ verifyKeyPackets: true }));
+    if (!live() || !first) return;
+    const base = Math.max(0, first.timestamp);
+    buffer.timestampOffset = base;
+
+    const out = new Output({
+      format: new Mp4OutputFormat({ fastStart: 'fragmented', minimumFragmentDuration: 1 }),
+      target: new AppendOnlyStreamTarget(new WritableStream({ write: (chunk) => append(chunk, mine) })),
+    });
+    output = out;
+    const vOut = new EncodedVideoPacketSource(vCodec);
+    out.addVideoTrack(vOut);
+    let aOut = null;
+    if (aTrack) {
+      aOut = convert
+        ? new AudioSampleSource({ codec: 'aac', bitrate: 160_000, transform: { numberOfChannels: 2 } })
+        : new EncodedAudioPacketSource(aCodec);
+      out.addAudioTrack(aOut);
+    }
+    await out.start();
+
+    const wait = async (timestamp) => {
+      while (live() && timestamp > Math.max(video.currentTime, time) + AHEAD) await pause(250);
+      return live();
+    };
+    const sendVideo = async () => {
+      const meta = { decoderConfig: await vTrack.getDecoderConfig() };
+      for await (const packet of vSink.packets(first, undefined, { verifyKeyPackets: true })) {
+        if (!(await wait(packet.timestamp))) return;
+        await vOut.add(packet.clone({ timestamp: Math.max(0, packet.timestamp - base) }), meta);
+      }
+      if (live()) vOut.close();
+    };
+    const sendAudio = async () => {
+      if (!aOut) return;
+      if (convert) {
+        for await (const sample of new AudioSampleSink(aTrack).samples(base)) {
+          if (sample.timestamp >= base && (await wait(sample.timestamp))) {
+            sample.setTimestamp(sample.timestamp - base);
+            await aOut.add(sample);
+          }
+          sample.close();
+          if (!live()) return;
+        }
+      } else {
+        const sink = new EncodedPacketSink(aTrack);
+        const meta = { decoderConfig: await aTrack.getDecoderConfig() };
+        const start = (await sink.getPacket(base)) ?? (await sink.getFirstPacket());
+        if (start) {
+          for await (const packet of sink.packets(start)) {
+            if (packet.timestamp < base) continue;
+            if (!(await wait(packet.timestamp))) return;
+            await aOut.add(packet.clone({ timestamp: packet.timestamp - base }), meta);
+          }
+        }
+      }
+      if (live()) aOut.close();
+    };
+    await Promise.all([sendVideo(), sendAudio()]);
+    if (!live()) return;
+    await out.finalize();
+    await settled();
+    if (live() && source.readyState === 'open') source.endOfStream();
+  }
+
+  const start = (time) => load(target = time).catch((error) => {
+    if (stopped) return;
+    console.error(error);
+    video.dispatchEvent(new CustomEvent('sanctuary-error', { detail: error }));
+  });
+  const onSeek = () => {
+    const nothingYet = buffer.buffered.length === 0 && Math.abs(video.currentTime - target) < 1; // already on its way
+    if (!nothingYet && bufferedTo() === null) start(video.currentTime);
+  };
+  video.addEventListener('seeking', onSeek);
+  const tidy = setInterval(() => {
+    if (!buffer.updating && source.readyState !== 'closed' && buffer.buffered.length && buffer.buffered.start(0) < video.currentTime - BEHIND * 2) {
+      buffer.remove(0, video.currentTime - BEHIND);
+    }
+  }, 5000);
+
+  start(startAt);
+  if (startAt > 0) video.currentTime = startAt;
+
+  return {
+    silent,
+    converted: convert,
+    stop() {
+      stopped = true;
+      clearInterval(tidy);
+      video.removeEventListener('seeking', onSeek);
+      output?.cancel().catch(() => {});
+      URL.revokeObjectURL(objectURL);
+      input.dispose();
+    },
+  };
+}
