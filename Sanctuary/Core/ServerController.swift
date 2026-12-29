@@ -20,8 +20,6 @@ final class ServerController: ObservableObject {
     @Published private(set) var status = EngineStatus()
     @Published private(set) var since: Date?
     @Published private(set) var interruptions: [Interruption] = []
-    /// Whether the public address answered the last time the app tried it over the internet.
-    @Published private(set) var reachable: Bool?
     @Published var foreground = true { didSet { if isOn, foreground != oldValue { schedule(); tick() } } }
 
     private let keeper = BackgroundKeeper()
@@ -30,9 +28,6 @@ final class ServerController: ObservableObject {
     private var timer: Timer?
     private var lastBeat = Date()
     private var lastAlarm = Date.distantPast
-    private var lastCheck = Date.distantPast
-    private var failedChecks = 0
-    private var reachedOnce = false
     private var asking = false
     private let saved = UserDefaults.standard
 
@@ -73,9 +68,6 @@ final class ServerController: ObservableObject {
         isOn = true
         saved.set(true, forKey: "on")
         status = EngineStatus(phase: .starting)
-        reachable = nil
-        failedChecks = 0
-        lastCheck = .distantPast
         lastBeat = Date()
         keeper.start()
         location.start()
@@ -91,7 +83,6 @@ final class ServerController: ObservableObject {
         timer?.invalidate()
         timer = nil
         since = nil
-        reachable = nil
         status = EngineStatus()
         location.stop()
         cancelAlarm()
@@ -134,32 +125,12 @@ final class ServerController: ObservableObject {
             guard isOn else { return }
             if new.phase != status.phase { phaseChanged(to: new.phase) }
             status = new
-            if new.phase == .online, now.timeIntervalSince(lastCheck) > (reachable == true ? 300 : 20) { await check(new.url) }
         }
     }
 
     private func phaseChanged(to phase: EngineStatus.Phase) {
         Presenter.closeWeb() // that setup step is finished
         if phase == .online { saved.set(true, forKey: "hasBeenOnline") }
-    }
-
-    /// Visits our own address over the internet, the way a browser elsewhere would.
-    private func check(_ address: String) async {
-        lastCheck = Date()
-        guard let url = URL(string: address + "/healthz") else { return }
-        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
-        let answer = try? await URLSession.shared.data(for: request)
-        guard isOn else { return }
-        if let answer, String(data: answer.0, encoding: .utf8) == "sanctuary ok" {
-            reachable = true
-            reachedOnce = true
-            failedChecks = 0
-        } else {
-            reachable = false
-            failedChecks += 1
-            // A brand-new address can take minutes to work. One that worked before is worth reconnecting.
-            if reachedOnce, failedChecks % 5 == 0 { Engine.reconnect() }
-        }
     }
 
     private func note(since beat: Date, closed: Bool) {

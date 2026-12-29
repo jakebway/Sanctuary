@@ -1,6 +1,7 @@
 package node
 
 import (
+	"context"
 	"os"
 	"strings"
 	"testing"
@@ -35,4 +36,18 @@ func TestReachesSignIn(t *testing.T) {
 		time.Sleep(time.Second)
 	}
 	t.Fatalf("never asked to sign in: %+v", n.Status())
+}
+
+func TestLookup(t *testing.T) {
+	if os.Getenv("CI") == "" {
+		t.Skip("needs the internet")
+	}
+	for _, book := range addressBooks {
+		if ips, err := ask(context.Background(), book, "tailscale.com"); err != nil || len(ips) == 0 {
+			t.Errorf("%s: %v %v", book, ips, err)
+		}
+		if _, err := ask(context.Background(), book, "no-such-name.tailscale.com"); err == nil {
+			t.Errorf("%s: found an address that doesn't exist", book)
+		}
+	}
 }

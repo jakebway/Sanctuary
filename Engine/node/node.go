@@ -33,6 +33,8 @@ type Status struct {
 	URL     string `json:"url"`  // the public address
 	Problem string `json:"problem"`
 	Linked  bool   `json:"linked"` // while online: whether the connection to Tailscale is up right now
+	Reach   string `json:"reach"`  // while online: "" not tried yet, "yes" or "no": can the internet open the address?
+	Why     string `json:"why"`    // when Reach is "no"
 	media.Stats
 }
 
@@ -219,8 +221,12 @@ func (n *Node) run(ctx context.Context) error {
 	defer web.Close()
 	n.set("online", "", "")
 	n.mu.Lock()
-	n.status.Linked = true
+	n.status.Linked, n.status.Reach, n.status.Why = true, "", ""
 	n.mu.Unlock()
+	watch, done := context.WithCancel(ctx)
+	defer done()
+	unreachable := make(chan struct{}, 1)
+	go n.watchReach(watch, domain, unreachable)
 
 	// Stay here while it works. If the connection to Tailscale stays lost for a while, start over.
 	lost := 0
@@ -233,6 +239,8 @@ func (n *Node) run(ctx context.Context) error {
 				return nil
 			}
 			return err
+		case <-unreachable:
+			return errors.New("the address stopped answering, reconnecting")
 		case <-time.After(10 * time.Second):
 		}
 		st, err := lc.StatusWithoutPeers(ctx)
@@ -250,6 +258,35 @@ func (n *Node) run(ctx context.Context) error {
 			lost = 0
 		} else if lost++; lost >= 9 {
 			return errors.New("lost the connection, reconnecting")
+		}
+	}
+}
+
+// watchReach keeps checking that the address opens from the internet. If it worked and then stays broken, it says so.
+func (n *Node) watchReach(ctx context.Context, domain string, unreachable chan<- struct{}) {
+	worked, failures := false, 0
+	for {
+		err := probe(ctx, domain)
+		if ctx.Err() != nil {
+			return
+		}
+		pause := 5 * time.Minute
+		n.mu.Lock()
+		if err == nil {
+			worked, failures = true, 0
+			n.status.Reach, n.status.Why = "yes", ""
+		} else {
+			failures++
+			n.status.Reach, n.status.Why = "no", err.Error()
+			pause = 20 * time.Second
+		}
+		n.mu.Unlock()
+		if worked && failures >= 5 {
+			unreachable <- struct{}{}
+			return
+		}
+		if sleep(ctx, pause) != nil {
+			return
 		}
 	}
 }

@@ -8,8 +8,12 @@ struct EngineStatus: Decodable, Equatable {
     var url = ""
     var problem = ""
     var linked = false
+    var reach: String? // "yes" or "no" once the address has been tried from the internet
+    var why: String?
     var bytes: Int64 = 0
     var watching = 0
+
+    var reachable: Bool? { reach == "yes" ? true : reach == "no" ? false : nil }
 }
 
 struct MediaItem: Decodable, Identifiable, Equatable {
