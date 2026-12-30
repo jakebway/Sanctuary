@@ -51,3 +51,19 @@ func (s *Server) choose(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// rechoose follows a caption file that got a new key.
+func (s *Server) rechoose(name, before, after string) {
+	s.choicesMu.Lock()
+	defer s.choicesMu.Unlock()
+	all := map[string]json.RawMessage{}
+	readJSON(s.choicesFile(), &all)
+	var now string
+	if json.Unmarshal(all[name], &now) != nil || now != before {
+		return
+	}
+	all[name], _ = json.Marshal(after)
+	if data, err := json.Marshal(all); err == nil {
+		writeFile(s.choicesFile(), data)
+	}
+}

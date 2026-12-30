@@ -12,6 +12,8 @@ struct EngineStatus: Decodable, Equatable {
     var why: String?
     var bytes: Int64 = 0
     var watching = 0
+    var players: Int? // browsers that used the website in the last month
+    var without: Int? // of those, how many can't play the lighter versions
 
     var reachable: Bool? { reach == "yes" ? true : reach == "no" ? false : nil }
 }
@@ -64,6 +66,16 @@ enum Engine {
     static func rename(_ id: String, to title: String) {
         let config = Engine.config
         queue.async { pass(config) { c in pass(id) { i in pass(title) { t in SanctuaryRename(c, i, t) } } } }
+    }
+
+    /// Saves the captions inside a video as files. Returns how many there were, or nil if it didn't work.
+    static func keepCaptions(_ id: String) async -> Int? {
+        await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .utility).async { // walks through the whole video, so not on the shared queue
+                let count = Int(pass(id) { SanctuaryKeepCaptions($0) })
+                done.resume(returning: count < 0 ? nil : count)
+            }
+        }
     }
 
     private static func pass<T>(_ text: String, _ body: (UnsafeMutablePointer<CChar>) -> T) -> T {

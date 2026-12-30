@@ -92,6 +92,18 @@ func library(config *C.char) (*media.Library, bool) {
 	return &media.Library{Config: c}, true
 }
 
+// SanctuaryKeepCaptions saves the captions inside a video as files. It returns how many there were, or -1 if that
+// didn't work or the server is off.
+//
+//export SanctuaryKeepCaptions
+func SanctuaryKeepCaptions(id *C.char) C.int {
+	n := running()
+	if n == nil {
+		return -1
+	}
+	return C.int(n.Site().KeepInside(C.GoString(id)))
+}
+
 //export SanctuarySetPassword
 func SanctuarySetPassword(secret, password *C.char) {
 	if n := running(); n != nil {

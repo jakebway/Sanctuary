@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Makes a lighter version of every video by itself, one at a time, whichever way it got into the library.
+/// Makes every video lighter by itself, one at a time, whichever way it got into the library. The lighter version takes
+/// the place of the original.
 /// Shrinker does the work. This decides what's next and when it's a good moment.
 @MainActor
 final class Lightener: ObservableObject {
@@ -11,10 +12,8 @@ final class Lightener: ObservableObject {
     @Published private(set) var current: (id: String, done: Double)?
     @Published private(set) var waitsForRoom = false
 
-    /// Whether the lighter version takes the place of the original.
-    @Published var replaces = UserDefaults.standard.bool(forKey: "lighter.replaces") {
-        didSet { UserDefaults.standard.set(replaces, forKey: "lighter.replaces") }
-    }
+    /// A browser that was used lately can't play lighter versions, so the originals have to stay.
+    @Published private(set) var waitsForBrowser = false
 
     private let workshop = Paths.state.appendingPathComponent("Lighter", isDirectory: true)
     private var shrinker: Shrinker?
@@ -41,9 +40,9 @@ final class Lightener: ObservableObject {
         }
         Task {
             while true {
-                if isGoodMoment, let item = await next() { await lighten(item); continue }
-                if replaces { await replaceFinished() }
-                await rest()
+                await replaceFinished()
+                // Two versions of everything would only fill up the phone, so make more once the originals can go.
+                if isGoodMoment, !waitsForBrowser, let item = await next() { await lighten(item) } else { await rest() }
             }
         }
     }
@@ -112,12 +111,24 @@ final class Lightener: ObservableObject {
     // MARK: Taking the original's place
 
     private func replaceFinished() async {
-        guard await Engine.status().watching == 0 else { return } // not while somebody has it open
-        for item in await Engine.library() where item.small > 0 {
-            if let plan = try? await Shrinker.plan(Paths.media.appendingPathComponent(item.file)), !plan.hasExtras {
-                replace(item)
-                LibraryStore.shared.reload()
+        let status = await Engine.status()
+        // Deleting can't be undone, so first make sure that every browser in use can play what's left.
+        if status.phase != .off { waitsForBrowser = (status.without ?? 0) > 0 }
+        let finished = await Engine.library().filter { $0.small > 0 }
+        guard !waitsForBrowser, (status.players ?? 0) > 0, status.watching == 0 else { return }
+        for item in finished {
+            guard let plan = try? await Shrinker.plan(Paths.media.appendingPathComponent(item.file)), !plan.hasTVCaptions else { continue }
+            let lighter = Paths.small.appendingPathComponent(item.id + ".mp4")
+            guard await Shrinker.isComplete(lighter, plan) else { // make it again
+                try? FileManager.default.removeItem(at: lighter)
+                continue
             }
+            if plan.subtitles > 0 {
+                guard let saved = await Engine.keepCaptions(item.id), saved >= plan.subtitles else { continue }
+            }
+            guard await Engine.status().watching == 0 else { return }
+            replace(item)
+            LibraryStore.shared.reload()
         }
     }
 

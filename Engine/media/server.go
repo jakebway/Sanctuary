@@ -58,6 +58,7 @@ type Server struct {
 	contentsMade Contents
 	keeping      sync.Mutex // captions files
 	choicesMu    sync.Mutex
+	playersMu    sync.Mutex
 	voicesMu     sync.Mutex // held while listening, since once is work enough
 	heard        struct {   // the last movie listened to
 		key string
@@ -80,6 +81,8 @@ type Position struct {
 type Stats struct {
 	Bytes    int64 `json:"bytes"`
 	Watching int   `json:"watching"`
+	Players  int   `json:"players"` // browsers that were here in the last month
+	Without  int   `json:"without"` // of those, how many can't play the lighter versions
 }
 
 func New(c Config) *Server {
@@ -105,6 +108,7 @@ func New(c Config) *Server {
 	s.mux.HandleFunc("POST /api/position/{id}", s.members(s.savePosition))
 	s.mux.HandleFunc("POST /api/rename/{id}", s.members(s.rename))
 	s.mux.HandleFunc("POST /api/art/{id}", s.members(s.addArt))
+	s.mux.HandleFunc("POST /api/player", s.members(s.player))
 	s.mux.HandleFunc("GET /api/choices", s.members(s.choices))
 	s.mux.HandleFunc("POST /api/choices", s.members(s.choose))
 	s.mux.HandleFunc("GET /api/captions/{id}", s.members(s.listCaptions))
@@ -196,6 +200,7 @@ func (s *Server) Stats() Stats {
 		}
 		return true
 	})
+	st.Players, st.Without = s.CountPlayers()
 	return st
 }
 

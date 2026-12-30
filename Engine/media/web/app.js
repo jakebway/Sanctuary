@@ -1,5 +1,5 @@
 // The library page: sign-in, shelves, details, renaming and music. theater.js plays videos.
-import { $, api, make, session, size, spoken } from './common.js';
+import { $, api, make, saved, session, size, spoken } from './common.js';
 import { icon } from './icons.js';
 import { openTheater, theaterOpen } from './theater.js';
 
@@ -23,7 +23,20 @@ async function refresh() {
   notice('');
   show('home');
   draw();
+  introduce();
   setTimeout(() => import('./player/player.js'), 400); // so that pressing Play doesn't have to wait for it
+}
+
+/** Tells the iPhone whether this browser can play lighter versions, so it knows if originals can go. */
+let introduced = false;
+function introduce() {
+  if (introduced) return;
+  introduced = true;
+  const media = window.ManagedMediaSource ?? window.MediaSource;
+  const lighter = ['hvc1.1.6.L120.B0', 'hvc1.1.6.L150.B0'].every((c) => media?.isTypeSupported(`video/mp4; codecs="${c}"`));
+  const id = saved.get('browser', null) ?? Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => n.toString(16).padStart(2, '0')).join('');
+  saved.set('browser', id);
+  api('/api/player', { json: { id, lighter } }).catch(() => { introduced = false; });
 }
 
 // ---- Shelves

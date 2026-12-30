@@ -23,9 +23,12 @@ struct SettingsView: View {
                    Binding(get: { server.alertEnabled }, set: { server.setAlert($0) }))
             option("Extra protection", "Helps it survive phone calls and long nights. It uses the lowest-power location setting, which iOS keeps awake. Your location is never saved or sent. Choose \u{201C}Always Allow\u{201D} if iOS asks. The location arrow will show.",
                    Binding(get: { server.locationEnabled }, set: { server.locationEnabled = $0 }))
-            option("Free up space", "Sanctuary makes a lighter version of your videos that looks the same. This deletes the original once that's done, for good. Videos with several languages or subtitles inside keep theirs."
-                   + (lightener.waitsForRoom ? "\n\nThere's too little free space right now to make lighter versions." : ""),
-                   $lightener.replaces)
+            if lightener.waitsForRoom {
+                note("Not enough free space", "Sanctuary makes your videos lighter by itself, but needs some room to work. Free up a few gigabytes and it carries on.")
+            }
+            if lightener.waitsForBrowser {
+                note("Originals are staying for now", "A browser you used in the last month can't play the lighter versions, so deleting the originals would lock it out. Watch in Chrome, Edge or Safari on a newer device instead, and they'll go once that browser hasn't been used for a month.")
+            }
         }
     }
 
@@ -35,6 +38,13 @@ struct SettingsView: View {
         let count = server.interruptions.count
         if count == 0 { return "Running for \(time) without a break" }
         return "On for \(time), interrupted \(count == 1 ? "once" : "\(count) times")"
+    }
+
+    private func note(_ title: String, _ text: String) -> some View {
+        Card {
+            Text(title).font(.text(18, .semibold, .headline))
+            Text(text).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func option(_ title: String, _ text: String, _ value: Binding<Bool>) -> some View {

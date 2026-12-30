@@ -96,7 +96,7 @@ func (s *Server) captionsFor(it Item, path string) []Caption {
 		list = append(list, c)
 	}
 	for i, t := range s.insideTracks(path) {
-		list = append(list, Caption{Key: "t" + strconv.Itoa(i), Name: t.name, Lang: t.lang, Source: "inside", track: &t})
+		list = append(list, Caption{Key: insideKey(i), Name: t.name, Lang: t.lang, Source: "inside", track: &t})
 	}
 	for i := range list {
 		if t, ok := s.timing(it.ID, list[i].Key); ok {
@@ -105,6 +105,8 @@ func (s *Server) captionsFor(it Item, path string) []Caption {
 	}
 	return list
 }
+
+func insideKey(i int) string { return "t" + strconv.Itoa(i) }
 
 // moveOld brings captions that an older version kept in private to the library.
 func (s *Server) moveOld(it Item) {

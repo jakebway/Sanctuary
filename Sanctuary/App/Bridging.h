@@ -4,6 +4,7 @@ void SanctuaryStop(void);
 char *SanctuaryStatus(void);
 char *SanctuaryLibrary(char *config);
 void SanctuaryRename(char *config, char *id, char *title);
+int SanctuaryKeepCaptions(char *id);
 void SanctuarySetPassword(char *secret, char *password);
 void SanctuaryNetworkChanged(char *interfaceName);
 void SanctuaryReconnect(void);

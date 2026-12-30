@@ -357,7 +357,7 @@ function qualityMenu() {
   };
   const rows = [make('h3', '', 'Quality')];
   if (item.small) rows.push(choice('auto', 'Lighter', rate(item.small)), choice('full', 'Original', rate(item.size)));
-  else rows.push(make('p', 'quiet', `Original: ${rate(item.size)}. If this video can get lighter without looking worse, the iPhone does that by itself.`));
+  else rows.push(make('p', 'quiet', rate(item.size)));
   const speed = feed?.speed() || saved.get('speed', 0);
   if (speed) rows.push(make('p', 'quiet', `Your connection lately: about ${speed.toFixed(speed < 10 ? 1 : 0)} Mbps`));
   panel.replaceChildren(...rows);
