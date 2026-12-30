@@ -27,7 +27,9 @@ type Item struct {
 	Size   int64  `json:"size"`
 	Added  int64  `json:"added"` // unix seconds
 	Art    bool   `json:"art"`
-	Small  int64  `json:"small"` // size of the smaller copy for slow connections, 0 if there is none
+	Small  int64  `json:"small"` // size of the lighter version while the original is still there, otherwise 0
+	// Lightened says that the app made this video smaller, whether or not the original is still there.
+	Lightened bool `json:"lightened"`
 }
 
 var kinds = map[string]string{
@@ -84,6 +86,8 @@ func (l *Library) scanLocked() {
 	l.byID = map[string]Item{}
 	titles := map[string]string{}
 	readJSON(l.titlesFile(), &titles)
+	lightened := map[string]int64{}
+	readJSON(l.lightenedFile(), &lightened)
 	filepath.WalkDir(l.MediaDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -121,6 +125,7 @@ func (l *Library) scanLocked() {
 			ID: id, Title: titles[id], File: rel, Folder: folder, Kind: kind, Ext: strings.TrimPrefix(ext, "."),
 			Size: info.Size(), Added: info.ModTime().Unix(), Art: sizeOf(l.ArtFile(id)) > 0, Small: sizeOf(l.SmallFile(id)),
 		}
+		it.Lightened = it.Small > 0 || (lightened[id] > 0 && lightened[id] == it.Size)
 		if it.Title == "" {
 			it.Title = cleanTitle(strings.TrimSuffix(name, filepath.Ext(name)))
 		}
@@ -160,6 +165,9 @@ func (l *Library) Rename(id, title string) error {
 	l.scanned = time.Time{}
 	return writeFile(l.titlesFile(), data)
 }
+
+// lightenedFile is written by the app: the size of each video that a lighter version took the place of.
+func (l *Library) lightenedFile() string { return filepath.Join(l.StateDir, "lightened.json") }
 
 func (l *Library) titlesFile() string         { return filepath.Join(l.StateDir, "titles.json") }
 func (l *Library) ArtFile(id string) string   { return filepath.Join(l.ArtDir, id+".jpg") }

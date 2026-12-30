@@ -101,8 +101,19 @@ struct LibraryView: View {
             ProgressView(value: current.done).tint(Theme.accent)
             Text("Making it lighter, \(Int(current.done * 100))%").monospacedDigit().font(.text(13, .medium, .footnote)).foregroundStyle(Theme.quiet)
         } else {
-            Text(item.small > 0 ? "\(size(item.small)), was \(size(item.size))" : size(item.size))
-                .font(.text(13, .medium, .footnote)).foregroundStyle(Theme.quiet)
+            HStack(spacing: 8) {
+                Text(size(item.currentSize)).font(.text(13, .medium, .footnote)).foregroundStyle(Theme.quiet)
+                if item.lightened == true {
+                    Text("Lightened")
+                        .font(.text(11, .semibold, .caption2))
+                        .foregroundStyle(Theme.gold)
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .background(Theme.gold.opacity(0.1), in: Capsule())
+                        .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.45)))
+                        .shadow(color: Theme.gold.opacity(0.2), radius: 6)
+                }
+            }
+            .lineLimit(1)
         }
     }
 

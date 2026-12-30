@@ -26,7 +26,9 @@ struct MediaItem: Decodable, Identifiable, Equatable {
     let ext: String
     let size: Int64
     let art: Bool
-    let small: Int64 // size of the smaller copy, 0 if there is none
+    let small: Int64 // size of the lighter version while the original is still there, otherwise 0
+    let lightened: Bool?
+    var currentSize: Int64 { small > 0 ? small : size }
     var isVideo: Bool { kind == "video" }
 }
 

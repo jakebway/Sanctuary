@@ -55,6 +55,26 @@ func TestKeepInside(t *testing.T) {
 	}
 }
 
+func TestLightened(t *testing.T) {
+	s, l := setup(t)
+	it := l.Items()[0]
+	check := func(want bool, why string) {
+		t.Helper()
+		l.Refresh()
+		if got := l.Items()[0].Lightened; got != want {
+			t.Errorf("%s: got %v", why, got)
+		}
+	}
+	check(false, "untouched")
+	os.WriteFile(l.SmallFile(it.ID), []byte("small"), 0o644)
+	check(true, "with a lighter version")
+	os.Remove(l.SmallFile(it.ID))
+	os.WriteFile(filepath.Join(s.stateDir, "lightened.json"), []byte(`{"`+it.ID+`":10}`), 0o600)
+	check(true, "after it took the original's place")
+	os.WriteFile(filepath.Join(l.MediaDir, it.File), []byte("another film"), 0o644)
+	check(false, "a different file with the same name")
+}
+
 func TestPlayers(t *testing.T) {
 	s, _ := setup(t)
 	c := signIn(t, s)

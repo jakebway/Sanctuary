@@ -38,9 +38,15 @@ final class Lightener: ObservableObject {
             }
             UserDefaults.standard.set(true, forKey: "lighter.begun")
         }
+        findLightened()
         Task {
             while true {
                 await replaceFinished()
+                await rest()
+            }
+        }
+        Task {
+            while true {
                 // Two versions of everything would only fill up the phone, so make more once the originals can go.
                 if isGoodMoment, !waitsForBrowser, let item = await next() { await lighten(item) } else { await rest() }
             }
@@ -132,11 +138,39 @@ final class Lightener: ObservableObject {
         }
     }
 
+    /// id -> size of the videos whose place was taken. The library reads this for the "Lightened" tag.
+    private var record: [String: Int] {
+        get { (try? JSONDecoder().decode([String: Int].self, from: Data(contentsOf: recordFile))) ?? [:] }
+        set { try? JSONEncoder().encode(newValue).write(to: recordFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+    }
+    private let recordFile = Paths.state.appendingPathComponent("lightened.json")
+
+    private func note(_ id: String, _ file: URL) {
+        if let size = try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int { record[id] = size }
+    }
+
+    /// The first version that replaced originals didn't keep a record. This recognizes its work, once.
+    private func findLightened() {
+        guard !FileManager.default.fileExists(atPath: recordFile.path) else { return }
+        record = [:]
+        Task {
+            for item in await Engine.library() where item.isVideo && item.small == 0 && ["mp4", "m4v", "mov"].contains(item.ext) {
+                let file = Paths.media.appendingPathComponent(item.file)
+                guard let handle = try? FileHandle(forReadingFrom: file), let start = try? handle.read(upToCount: 65536) else { continue }
+                try? handle.close()
+                let has = { (text: String) in start.range(of: Data(text.utf8)) != nil }
+                if has("ftypmp42"), has("Core Media Video"), has("hvc1") { note(item.id, file) }
+            }
+            LibraryStore.shared.reload()
+        }
+    }
+
     /// Keeps the name, so the title, captions and your place in it stay.
     private func replace(_ item: MediaItem) {
         let original = Paths.media.appendingPathComponent(item.file), lighter = Paths.small.appendingPathComponent(item.id + ".mp4")
         let added = try? FileManager.default.attributesOfItem(atPath: original.path)[.modificationDate]
         guard (try? FileManager.default.replaceItemAt(original, withItemAt: lighter)) != nil else { return }
+        note(item.id, original)
         if let added { try? FileManager.default.setAttributes([.modificationDate: added], ofItemAtPath: original.path) } // keeps its place in the library
     }
 }

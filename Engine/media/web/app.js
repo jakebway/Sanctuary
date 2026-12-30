@@ -28,15 +28,15 @@ async function refresh() {
 }
 
 /** Tells the iPhone whether this browser can play lighter versions, so it knows if originals can go. */
+const media = window.ManagedMediaSource ?? window.MediaSource;
+const playsLighter = ['hvc1.1.6.L120.B0', 'hvc1.1.6.L150.B0'].every((c) => media?.isTypeSupported(`video/mp4; codecs="${c}"`));
 let introduced = false;
 function introduce() {
   if (introduced) return;
   introduced = true;
-  const media = window.ManagedMediaSource ?? window.MediaSource;
-  const lighter = ['hvc1.1.6.L120.B0', 'hvc1.1.6.L150.B0'].every((c) => media?.isTypeSupported(`video/mp4; codecs="${c}"`));
   const id = saved.get('browser', null) ?? Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => n.toString(16).padStart(2, '0')).join('');
   saved.set('browser', id);
-  api('/api/player', { json: { id, lighter } }).catch(() => { introduced = false; });
+  api('/api/player', { json: { id, lighter: playsLighter } }).catch(() => { introduced = false; });
 }
 
 // ---- Shelves
@@ -92,7 +92,8 @@ function drawHero(item) {
     make('p', 'quiet', left ? `${spoken(left.duration - left.at)} left` : describe(item)), make('div', 'row', play, more)));
 }
 
-const describe = (item) => `${item.ext.toUpperCase()}, ${size(item.size)}`;
+const current = (item) => size(item.small || item.size);
+const describe = (item) => `${item.ext.toUpperCase()}, ${current(item)}`;
 
 function cover(item) {
   const box = make('div', 'cover');
@@ -133,17 +134,19 @@ async function openDetails(item) {
   play.onclick = () => { box.close(); watch(item); };
   const again = left && make('button', '', 'Start over');
   if (again) again.onclick = () => { box.close(); delete positions[item.id]; watch(item); };
-  const facts = make('dl', '', make('dt', '', 'File'), make('dd', '', `${item.file.split('/').pop()}, ${size(item.size)}`));
-  if (item.small) facts.append(make('dt', '', 'Lighter version'), make('dd', '', size(item.small)));
+  const about = make('dd', '', `${item.file.split('/').pop()}, ${current(item)}`);
+  if (item.lightened) about.append(make('span', 'tag', 'Lightened'));
+  const facts = make('dl', '', make('dt', '', 'File'), about);
   const captions = make('dd', '', 'Checking...');
   facts.append(make('dt', '', 'Captions'), captions);
   const rename = make('button', '', 'Rename');
   rename.onclick = async () => { if (await askName(item)) openDetails(items.find((i) => i.id === item.id) ?? item); };
   const download = make('a', 'button', 'Download');
-  download.href = `/media/${item.id}?download`;
+  download.href = `/media/${item.id}?download${item.small ? '&v=small' : ''}`;
   const close = make('button', '', 'Close');
   close.onclick = () => box.close();
-  box.replaceChildren(picture, make('div', 'body', title, make('div', 'row', play, again), facts, make('div', 'row', rename, download, close)));
+  box.replaceChildren(picture, make('div', 'body', title, make('div', 'row', play, again), facts, make('div', 'row', rename, download, close),
+    item.small && !playsLighter ? make('p', 'quiet', "This browser can't play lightened videos, so your iPhone keeps the original too. Chrome or Edge might.") : ''));
   if (!box.open) box.showModal();
   play.focus();
   const list = await api(`/api/captions/${item.id}`).catch(() => []);

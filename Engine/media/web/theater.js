@@ -33,7 +33,7 @@ export function openTheater(what, known, whenClosed) {
 }
 
 /** The lighter version looks the same, so it's always the first choice. Not every browser can play it, though. */
-const best = () => (item.small && saved.get('quality', 'auto') !== 'full' && !saved.get('no-lighter', false) ? 'small' : 'full');
+const best = () => (item.small && !saved.get('no-lighter', false) ? 'small' : 'full');
 
 async function start(at, skip = false) {
   const mine = ++turn, live = () => mine === turn;
@@ -341,23 +341,8 @@ $('cc').onclick = () => openPanel($('cc'), () => captionMenu(panel, marks));
 $('quality').onclick = () => openPanel($('quality'), qualityMenu);
 
 function qualityMenu() {
-  const rate = (bytes) => { const length = video.duration; return length ? `${size(bytes)}, needs ${(bytes * 8 / length / 1e6).toFixed(1)} Mbps` : size(bytes); };
-  const choice = (key, label, note) => {
-    const b = make('button', 'choice', make('span', '', label, make('small', '', note)));
-    b.setAttribute('role', 'menuitemradio');
-    b.setAttribute('aria-checked', String((key === 'full') === (version === 'full')));
-    b.onclick = () => {
-      saved.set('quality', key);
-      saved.set('no-lighter', false);
-      closePanel();
-      stalls = 0;
-      if (best() !== version) { version = best(); start(video.currentTime); }
-    };
-    return b;
-  };
-  const rows = [make('h3', '', 'Quality')];
-  if (item.small) rows.push(choice('auto', 'Lighter', rate(item.small)), choice('full', 'Original', rate(item.size)));
-  else rows.push(make('p', 'quiet', rate(item.size)));
+  const bytes = version === 'small' ? item.small : item.size, length = video.duration;
+  const rows = [make('h3', '', 'This video'), make('p', 'quiet', length ? `${size(bytes)}, needs ${(bytes * 8 / length / 1e6).toFixed(1)} Mbps` : size(bytes))];
   const speed = feed?.speed() || saved.get('speed', 0);
   if (speed) rows.push(make('p', 'quiet', `Your connection lately: about ${speed.toFixed(speed < 10 ? 1 : 0)} Mbps`));
   panel.replaceChildren(...rows);
