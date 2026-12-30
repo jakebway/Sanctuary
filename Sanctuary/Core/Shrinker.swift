@@ -112,7 +112,9 @@ final class Shrinker: @unchecked Sendable {
         let asset = AVURLAsset(url: source)
         guard let track = try await asset.loadTracks(withMediaType: .video).first(where: { $0.trackID == plan.track.trackID }) else { throw Trouble.unreadable }
         let reader = try AVAssetReader(asset: asset)
-        reader.timeRange = CMTimeRange(start: start, end: end)
+        // Begins a second early: iOS moves the first frame it gives to the start of the range, and that one has to be
+        // among those that get dropped below.
+        reader.timeRange = CMTimeRange(start: max(.zero, start - CMTime(value: 1, timescale: 1)), end: end)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
         ])
