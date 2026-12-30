@@ -33,6 +33,8 @@ targets:
       path: Sanctuary/Info.plist
       properties:
         CFBundleDisplayName: Sanctuary
+        LSApplicationCategoryType: public.app-category.utilities
+        GCSupportsGameMode: false
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}

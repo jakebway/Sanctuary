@@ -39,18 +39,18 @@ function tooSlow(speed) {
   return speed > 0 && length > 0 && item.size * 8 / length / 1e6 > speed * 0.85;
 }
 
-async function start(at) {
+async function start(at, skip = false) {
   const mine = ++turn, live = () => mine === turn;
   const url = `/media/${item.id}${version === 'small' ? '?v=small' : ''}`;
   stopFeed();
-  busy('Getting it ready...');
+  busy();
   const go = () => video.play().catch(() => { spinner(); wake(); }); // browsers may want a tap first
   try {
     const { play } = await import('./player/player.js');
     if (!live()) return;
     opening = new AbortController();
     const result = await play(video, url, {
-      at, signal: opening.signal, onLoading: (rate) => { arriving = rate; },
+      at, skip, signal: opening.signal, onLoading: (rate) => { arriving = rate; },
       contents: version === 'full' ? () => api(`/api/contents/${item.id}`) : null,
     });
     if (!live()) return result.stop();
@@ -144,16 +144,12 @@ function busy(text = '', final = false) {
 }
 function spinner() { $('spinner').hidden = true; }
 
-// When loading takes a while, say what it's waiting for: nearly always the iPhone's own upload speed.
-let waited = 0;
+// Loading is just the spinner, unless nothing arrives at all for a while.
+let empty = 0;
 setInterval(() => {
-  if (theater.hidden || $('spinner').hidden || $('spinner').classList.contains('stopped') || !arriving) { waited = 0; return; }
-  if (++waited < 5) return;
-  const rate = arriving(), length = positions[item.id]?.duration || video.duration;
-  const needs = length > 0 && Number.isFinite(length) ? (version === 'small' ? item.small : item.size) * 8 / length / 1e6 : 0;
-  const mbps = (n) => n.toFixed(n < 10 ? 1 : 0);
-  busy(rate < 0.05 ? (waited > 12 ? "Nothing is coming in from your iPhone. Check that it's online and Sanctuary is on." : 'Still loading...')
-    : `Still loading. Your iPhone is sending ${mbps(rate)} Mbps${needs > rate ? `, and this video needs about ${mbps(needs)}` : ''}.`);
+  const loading = !theater.hidden && !$('spinner').hidden && !$('spinner').classList.contains('stopped');
+  empty = loading && arriving && arriving() < 0.02 ? empty + 1 : 0;
+  if (loading) busy(empty > 12 ? "Nothing is coming in from your iPhone. Check that it's online and Sanctuary is on." : '');
 }, 1000);
 
 let tipTimer = 0;
@@ -182,30 +178,54 @@ video.addEventListener('waiting', () => {
   }
 });
 for (const event of ['playing', 'canplay']) video.addEventListener(event, spinner);
+// Some films trip up the browser's decoder after a jump. Opening it again nearly always gets past that.
+let tripped = { when: 0, at: 0, times: 0 };
+video.addEventListener('error', () => {
+  if (theater.hidden || !feed) return;
+  const now = performance.now(), at = video.currentTime;
+  tripped = { when: now, at, times: now - tripped.when < 20000 && Math.abs(at - tripped.at) < 1 ? tripped.times + 1 : 1 };
+  console.info('Opening it again:', video.error?.message);
+  if (tripped.times > 3) return stopped(new Error("This video can't be played from here in this browser."));
+  start(at, tripped.times > 1); // twice in the same place: go on from the next one, at most a few seconds later
+});
 video.addEventListener('sanctuary-error', () => busy('The connection dropped. Go back and open it again to carry on.', true));
 
 // ---- Controls
 
+let shown = 0; // when the controls last appeared
 function wake() {
+  if (theater.classList.contains('idle')) shown = performance.now();
   theater.classList.remove('idle');
   clearTimeout(idle);
   idle = setTimeout(() => { if (!video.paused && panel.hidden && !dragging) theater.classList.add('idle'); }, 3200);
 }
-for (const event of ['pointermove', 'keydown', 'focusin']) theater.addEventListener(event, (e) => { if (e.pointerType !== 'touch') wake(); });
+for (const event of ['keydown', 'focusin']) theater.addEventListener(event, wake);
+let resting = null; // where the mouse was when a click put the controls away
+theater.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch' || (resting && Math.hypot(e.clientX - resting.x, e.clientY - resting.y) < 12)) return;
+  resting = null;
+  wake();
+});
 
 const toggle = () => { if (video.paused) video.play().catch(() => {}); else video.pause(); };
 const jump = (by) => { video.currentTime = Math.min(video.duration || 0, Math.max(0, video.currentTime + by)); wake(); };
 
-// Click plays or pauses with a mouse. On a touch screen a tap shows or hides the controls, and a double tap jumps.
-let tapped = 0;
-$('controls').parentElement.addEventListener('click', (event) => {
-  if (event.target !== $('controls') && event.target !== video && event.target !== theater) return;
+// As in the iOS player, a tap only shows or hides the controls. Pausing takes the button in the middle.
+// A double tap on the left or right side jumps.
+let tapped = { when: 0, right: false };
+theater.addEventListener('click', (event) => { // a click that made the controls appear isn't meant for what appeared under it
+  if (event.detail && performance.now() - shown < 450 && event.target.closest('.middle')) event.stopPropagation();
+}, true);
+theater.addEventListener('click', (event) => {
+  if (event.target.closest('button, input, select, .bottom, #panel')) return;
   if (!panel.hidden) return closePanel();
-  if (event.pointerType !== 'touch') return toggle();
-  const now = performance.now(), side = event.clientX / innerWidth;
-  if (now - tapped < 320 && (side < 0.35 || side > 0.65)) { jump(side < 0.35 ? -10 : 10); tapped = 0; return; }
-  tapped = now;
-  if (theater.classList.contains('idle')) wake(); else if (!video.paused) theater.classList.add('idle');
+  const now = performance.now(), side = event.clientX / innerWidth, right = side > 0.65;
+  if (now - tapped.when < 320 && right === tapped.right && (right || side < 0.35)) { jump(right ? 10 : -10); tapped.when = now; return; }
+  tapped = { when: now, right };
+  if (theater.classList.contains('idle')) return wake();
+  clearTimeout(idle);
+  theater.classList.add('idle');
+  resting = event.pointerType === 'touch' ? null : { x: event.clientX, y: event.clientY };
 });
 
 $('close').onclick = closeTheater;

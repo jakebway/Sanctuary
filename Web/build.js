@@ -22,11 +22,16 @@ const changes = [
   ["return sample.type === 'key';", "return sample.type === 'key' || sample.settled;"],
   ["return firstQueuedSample.type === 'key';", "return firstQueuedSample.type === 'key' || firstQueuedSample.settled;"],
 ];
-const sooner = {
-  name: 'sooner',
-  setup: (b) => b.onLoad({ filter: /isobmff-muxer\.js$/ }, async ({ path }) => {
+
+// Films with "open" groups of pictures (many Blu-ray copies) have only one starting point by the strictest rule, which
+// mediabunny applies in Chrome. Then every jump loads the film from its beginning. Chrome's player does take the others.
+const starts = [['type === AvcNalUnitType.SEI && !isChromium()', 'type === AvcNalUnitType.SEI']];
+
+const patches = {
+  name: 'patches',
+  setup: (b) => b.onLoad({ filter: /mediabunny\/dist\/.*\/(isobmff-muxer|codec-data)\.js$/ }, async ({ path }) => {
     let code = await readFile(path, 'utf8');
-    for (const [before, after] of changes) {
+    for (const [before, after] of path.endsWith('codec-data.js') ? starts : changes) {
       if (code.split(before).length !== 2) throw new Error(`mediabunny changed, so build.js has to as well: ${before}`);
       code = code.replace(before, () => after);
     }
@@ -34,4 +39,4 @@ const sooner = {
   }),
 };
 
-await build({ entryPoints: ['player.js'], bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2022', outdir: out, plugins: [sooner] });
+await build({ entryPoints: ['player.js'], bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2022', outdir: out, plugins: [patches] });

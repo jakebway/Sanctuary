@@ -94,7 +94,13 @@ dialog::backdrop { background: #000000b8; }
 .icon { border: 0; background: none; padding: 0; width: 48px; min-height: 48px; border-radius: 50%; }
 .icon:hover, .icon[aria-expanded=true] { background: #ffffff26; }
 .icon svg { width: 28px; height: 28px; }
-#play svg { width: 36px; height: 36px; }
+.middle { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: clamp(28px, 9vw, 96px); }
+.middle .icon { width: 72px; height: 72px; }
+.middle svg { width: 42px; height: 42px; filter: drop-shadow(0 1px 8px #000000a0); }
+.middle #play { width: 88px; height: 88px; }
+.middle #play svg { width: 60px; height: 60px; }
+#spinner:not([hidden]) ~ #controls .middle { visibility: hidden; }
+.top, .bottom { position: relative; z-index: 1; }
 .buttons { display: flex; align-items: center; gap: 4px; }
 .space { flex: 1; }
 #clock { font-variant-numeric: tabular-nums; margin-left: 10px; white-space: nowrap; }

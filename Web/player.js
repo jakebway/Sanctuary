@@ -43,9 +43,10 @@ async function addContents(input, get) {
 
 /**
  * Starts playing url in the video element. contents() asks the iPhone for a table of contents. signal calls it off.
+ * skip starts at the next possible place after that moment instead of before it.
  * onLoading gets a function that tells how fast data arrives, before anything plays. Returns a way to stop it.
  */
-export async function play(video, url, { at: startAt = 0, contents, signal, onLoading } = {}) {
+export async function play(video, url, { at: startAt = 0, contents, signal, onLoading, skip = false } = {}) {
   if (!Media) throw new CantPlay('This browser is too old for this video. Try Chrome, Edge or Safari.');
   const loader = new Loader(url);
   const input = new Input({
@@ -109,6 +110,7 @@ export async function play(video, url, { at: startAt = 0, contents, signal, onLo
   let stopped = false;
   let output = null;
   let target = 0;       // where the newest run starts
+  let from = 0, sent = 0; // what it covers so far
 
   const settled = () => buffer.updating
     ? new Promise((done) => buffer.addEventListener('updateend', done, { once: true })) : Promise.resolve();
@@ -145,6 +147,7 @@ export async function play(video, url, { at: startAt = 0, contents, signal, onLo
 
   async function load(time) {
     const mine = ++run;
+    from = sent = time;
     loader.eager = true;
     loader.jump();
     const live = () => mine === run && !stopped;
@@ -155,9 +158,16 @@ export async function play(video, url, { at: startAt = 0, contents, signal, onLo
       buffer.remove(0, Infinity);
       await settled();
     }
-    const first = (await vSink.getKeyPacket(time, { verifyKeyPackets: true })) ?? (await vSink.getFirstKeyPacket({ verifyKeyPackets: true }));
+    let first = (await vSink.getKeyPacket(time, { verifyKeyPackets: true })) ?? (await vSink.getFirstKeyPacket({ verifyKeyPackets: true }));
     if (!live() || !first) return;
+    if (skip) {
+      skip = false;
+      const next = await vSink.getNextKeyPacket(first, { verifyKeyPackets: true });
+      if (!live()) return;
+      if (next) { first = next; target = from = sent = next.timestamp; video.currentTime = next.timestamp + 0.05; }
+    }
     const base = Math.max(0, first.timestamp);
+    from = Math.min(base, target);
     buffer.timestampOffset = base;
 
     const out = new Output({
@@ -183,8 +193,10 @@ export async function play(video, url, { at: startAt = 0, contents, signal, onLo
     const sendVideo = async () => {
       const meta = { decoderConfig: await vTrack.getDecoderConfig() };
       for await (const packet of vSink.packets(first, undefined, { verifyKeyPackets: true })) {
+        if (packet.timestamp < base) continue; // belongs to the group before, and can't be shown without it
         if (!(await wait(packet.timestamp))) return;
-        await vOut.add(packet.clone({ timestamp: Math.max(0, packet.timestamp - base) }), meta);
+        sent = Math.max(sent, packet.timestamp);
+        await vOut.add(packet.clone({ timestamp: packet.timestamp - base }), meta);
       }
       if (live()) vOut.close();
     };
@@ -229,8 +241,12 @@ export async function play(video, url, { at: startAt = 0, contents, signal, onLo
     });
   };
   const onSeek = () => {
-    const nothingYet = buffer.buffered.length === 0 && Math.abs(video.currentTime - target) < 1; // already on its way
-    if (!nothingYet && bufferedTo() === null) start(video.currentTime);
+    const t = video.currentTime;
+    if (bufferedTo() !== null) return;
+    // Already on its way? Starting over would only take longer.
+    const kept = buffer.buffered.length ? buffer.buffered.start(0) : from;
+    if (t >= Math.max(from, kept) - 0.1 && t <= Math.max(sent, target) + 5) return;
+    start(t);
   };
   video.addEventListener('seeking', onSeek);
   const tidy = setInterval(() => {
