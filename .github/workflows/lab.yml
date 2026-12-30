@@ -4,13 +4,14 @@ concurrency: { group: shrink-lab, cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   lab:
-    runs-on: macos-26
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15, macos-15-intel] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - run: swiftc -O -swift-version 5 lab/main.swift Sanctuary/Core/Shrinker.swift -o shrink && ./shrink lab/film.mp4
       - name: Put the result on a branch
         run: |
-          mkdir out && mv out-*.mp4 out/ && cd out && git init -q -b lab-out && git add -A
+          mkdir out && mv out-*.mp4 out/ && cd out && git init -q -b out-${{ matrix.mac }} && git add -A
           git -c user.name=lab -c user.email=lab@users.noreply.github.com commit -qm "Lab result"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-out
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out-${{ matrix.mac }}
