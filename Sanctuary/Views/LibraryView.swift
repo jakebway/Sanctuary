@@ -46,8 +46,6 @@ struct LibraryView: View {
         Menu {
             Button { library.pickFiles() } label: { Label("Files", systemImage: "folder") }
             Button { library.pickPhotos() } label: { Label("Photos", systemImage: "photo.on.rectangle") }
-            Divider()
-            Button { library.showInFiles() } label: { Label("Open Sanctuary\u{2019}s folder", systemImage: "arrow.up.forward.app") }
         } label: {
             HStack(spacing: 7) {
                 Text(library.adding ? "Adding" : "Media")

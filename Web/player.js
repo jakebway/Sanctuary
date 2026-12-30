@@ -49,10 +49,11 @@ async function addContents(input, get) {
 export async function play(video, url, { at: startAt = 0, contents, signal, onLoading, skip = false } = {}) {
   if (!Media) throw new CantPlay('This browser is too old for this video. Try Chrome, Edge or Safari.');
   const loader = new Loader(url);
-  const input = new Input({
-    formats: ALL_FORMATS,
-    source: new CustomSource({ getSize: () => loader.size(), read: (from, to) => loader.read(from, to), maxCacheSize: 8 * 1024 * 1024 }),
-  });
+  const file = new CustomSource({ getSize: () => loader.size(), read: (from, to) => loader.read(from, to), maxCacheSize: 8 * 1024 * 1024 });
+  // mediabunny reads two places at once at most. After a jump, those may both be waiting for the phone's signal to come
+  // back, while what's needed now is already here.
+  if (file._orchestrator?.options) file._orchestrator.options.maxWorkerCount = 16;
+  const input = new Input({ formats: ALL_FORMATS, source: file });
   const giveUp = () => { input.dispose(); loader.stop(); };
   onLoading?.(() => loader.arriving());
   signal?.addEventListener('abort', giveUp, { once: true });
@@ -263,6 +264,12 @@ export async function play(video, url, { at: startAt = 0, contents, signal, onLo
     duration,
     /** Megabits per second lately, or 0 if unknown. */
     speed: () => loader.speed(),
+    /** Up to which moment it could play without a connection, roughly. */
+    readyTo() {
+      const here = bufferedTo();
+      if (here === null) return video.currentTime;
+      return Math.min(duration, Math.max(here, sent) + loader.ready() * duration / loader.length);
+    },
     arriving: () => loader.arriving(),
     converted: convert,
     stop() {

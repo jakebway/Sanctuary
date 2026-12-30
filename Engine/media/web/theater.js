@@ -72,6 +72,7 @@ async function start(at, skip = false) {
 function stopFeed() {
   opening?.abort();
   opening = arriving = null;
+  release();
   feed?.stop();
   feed = null;
   video.onerror = null;
@@ -166,6 +167,7 @@ video.addEventListener('seeking', () => { sought = performance.now(); });
 video.addEventListener('waiting', () => {
   if (theater.hidden) return;
   busy();
+  if (video.currentTime >= 1) hold();
   if (video.currentTime < 1 || performance.now() - sought < 15000) return; // starting or jumping, not falling behind
   stalls++;
   if (version !== 'full' || stalls < 2 || saved.get('quality', 'auto') !== 'auto') return;
@@ -177,7 +179,26 @@ video.addEventListener('waiting', () => {
     tip('This video needs a faster connection. In the Sanctuary app, tap it, then Make a smaller copy.');
   }
 });
-for (const event of ['playing', 'canplay']) video.addEventListener(event, spinner);
+// Once it has run dry, collect a bit first. Otherwise it would play a second, stop, play a second...
+let holding = 0;
+function hold() {
+  if (holding || !feed || performance.now() - sought < 3000) return;
+  const since = performance.now(), mine = feed;
+  video.playbackRate = 0;
+  holding = setInterval(() => {
+    const ready = feed === mine ? feed.readyTo() - video.currentTime : Infinity;
+    const rest = video.duration - video.currentTime - 1;
+    if (ready < Math.min(20, rest) && performance.now() - since < 45000 && sought < since) return;
+    release();
+    if (video.readyState > 2) spinner();
+  }, 250);
+}
+function release() {
+  clearInterval(holding);
+  holding = 0;
+  video.playbackRate = 1;
+}
+for (const event of ['playing', 'canplay']) video.addEventListener(event, () => { if (!holding) spinner(); });
 // Some films trip up the browser's decoder after a jump. Opening it again nearly always gets past that.
 let tripped = { when: 0, at: 0, times: 0 };
 video.addEventListener('error', () => {
@@ -269,9 +290,11 @@ function progress() {
   $('clock').textContent = `${clock(at)} / ${clock(length)}`;
   let loaded = 0;
   for (let i = 0; i < video.buffered.length; i++) if (video.buffered.start(i) <= at + 0.5) loaded = Math.max(loaded, video.buffered.end(i));
+  if (feed) loaded = feed.readyTo();
   $('loaded').style.width = `${loaded / length * 100}%`;
 }
 for (const event of ['timeupdate', 'progress', 'durationchange', 'seeked']) video.addEventListener(event, progress);
+setInterval(() => { if (!theater.hidden && video.paused) progress(); }, 1000); // it keeps loading meanwhile
 seek.addEventListener('input', () => {
   dragging = true;
   const share = seek.value / seek.max;

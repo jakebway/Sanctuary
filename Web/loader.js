@@ -1,17 +1,22 @@
 // Downloads a file in pieces over several connections at once. A phone's upload loses packets now and then, and each
 // loss slows down only the connection it hits, so five together are several times faster than one (see docs/speed.md).
+//
+// It also collects as much of what's coming up as the connection allows, so the video keeps playing when the phone loses
+// its signal for a while. That goes on the shelf: blobs, which browsers move to disk by themselves when there's a lot.
 
 const PIECE = 64 * 1024;
 const RUN = 8;         // pieces per request when fetching ahead. Each is handed over as soon as it has arrived.
 const LANES = 5;       // browsers allow six connections per site. The sixth is for pieces needed right now.
-const AHEAD = 144;     // pieces to fetch before they're asked for (9 MB)
+const AHEAD = 144;     // pieces to fetch before they're asked for, until it's clear that somebody is watching (9 MB)
+const SHELF = Math.round((matchMedia('(pointer: coarse)').matches ? 500e6 : 2e9) / PIECE); // pieces to hold in all
+const SILENCE = 15000; // milliseconds without any data after which a connection must be dead
 const HEADS = 2;       // places to read from at once: picture and sound
-const KEEP = 420;      // pieces to remember (26 MB)
+const KEEP = 160;      // of those, how many small ones to keep in memory (10 MB)
 
 export class Loader {
   constructor(url) {
     this.url = url;
-    this.pieces = new Map();  // number -> { promise, data, request, waiting, used }
+    this.pieces = new Map();  // number -> { promise, data or blob and place in it, waiting, used }
     this.requests = new Set();
     this.length = null;
     this.heads = [];          // places being read from: { start, at, next, first }. Newest last.
@@ -89,7 +94,37 @@ export class Loader {
       all.push(p);
     }
     flush();
-    try { return await Promise.all(all.map((p) => p.promise)); } finally { for (const p of all) p.waiting--; }
+    try { return await Promise.all(all.map((p) => p.blob ? this.unshelve(p) : p.promise)); } finally { for (const p of all) p.waiting--; }
+  }
+
+  /** Moves what just arrived together out of memory. */
+  shelve(pieces) {
+    const blob = new Blob(pieces.map((p) => p.data));
+    let place = 0;
+    for (const p of pieces) {
+      Object.assign(p, { blob, place, size: p.data.length });
+      place += p.size;
+      p.data = p.promise = p.done = p.fail = null;
+    }
+  }
+
+  async unshelve(p) {
+    try { return new Uint8Array(await p.blob.slice(p.place, p.place + p.size).arrayBuffer()); } catch (error) {
+      console.info('Fetching it again:', error); // the browser ran out of room and dropped it
+      if (this.pieces.get(p.n) === p) this.pieces.delete(p.n);
+      return (await this.want(p.n, p.n))[0];
+    }
+  }
+
+  /** How far ahead to fetch for a reader. */
+  goal(head) {
+    const read = (h) => h.at - h.start;
+    const most = this.heads.reduce((a, b) => (read(b) > read(a) ? b : a));
+    // The one that reads most is the picture. It gets most of the shelf, the rest is for rewinding.
+    if (head === most) return head.at + (read(head) > AHEAD / 2 ? Math.floor(SHELF * 0.8) : Math.min(AHEAD, head.first + 2 * read(head)));
+    // The sound gets as many minutes as the picture, in far fewer pieces.
+    const minutes = (most.next - most.at) / Math.max(1, read(most));
+    return head.at + head.first + Math.ceil(read(head) * Math.max(2, minutes * 1.1));
   }
 
   add(n) {
@@ -105,10 +140,10 @@ export class Loader {
     while (!this.stopped && this.requests.size < LANES) {
       let best = null, least = Infinity;
       for (const h of this.heads) {
-        // The faster somebody reads, the further ahead it pays to fetch. Sound needs far less than picture.
-        const goal = Math.min(end, h.at + Math.min(AHEAD, h.first + 2 * (h.at - h.start)));
+        const goal = Math.min(end, this.goal(h));
         while (h.next <= goal && this.pieces.has(h.next)) h.next++;
-        if (h.next <= goal && h.next - h.at < least) { best = { h, goal }; least = h.next - h.at; }
+        const share = (h.next - h.at) / Math.max(1, goal - h.at);
+        if (h.next <= goal && share < least) { best = { h, goal }; least = share; }
       }
       if (!best) return;
       const { h, goal } = best, run = [];
@@ -123,21 +158,37 @@ export class Loader {
     try {
       for (let attempt = 0; pieces.some((p) => !p.data); attempt++) {
         try { await this.fetch(r, pieces.filter((p) => !p.data)); } catch (error) {
-          if (r.abort.signal.aborted || error.final || attempt >= 8) throw error;
-          await new Promise((go) => setTimeout(go, Math.min(8000, 300 * 2 ** attempt))); // the phone may be changing networks
+          if (r.abort.signal.aborted || error.final) throw error;
+          // The phone may be changing networks, or have no signal. Keep at it: there may be minutes of video left to watch.
+          await new Promise((go) => {
+            const timer = setTimeout(go, Math.min(4000, 300 * 2 ** attempt));
+            r.abort.signal.addEventListener('abort', () => { clearTimeout(timer); go(); }, { once: true });
+          });
+          if (r.abort.signal.aborted) throw error;
         }
       }
     } catch (error) {
       for (const p of pieces) if (!p.data) { this.pieces.delete(p.n); p.fail(error); }
     }
     this.requests.delete(r);
+    if (pieces.length > 1 && !this.stopped && pieces.every((p) => p.data)) this.shelve(pieces);
     this.forget();
     if (this.eager) this.fill();
   }
 
   async fetch(r, pieces) {
     const from = pieces[0].n * PIECE, to = (pieces.at(-1).n + 1) * PIECE;
-    const answer = await fetch(this.url, { headers: { Range: `bytes=${from}-${to - 1}` }, signal: r.abort.signal, cache: 'no-store' });
+    const dead = new AbortController(), quit = () => dead.abort();
+    let timer = setTimeout(quit, SILENCE);
+    r.abort.signal.addEventListener('abort', quit, { once: true });
+    try { await this.receive(pieces, from, to, dead.signal, () => { clearTimeout(timer); timer = setTimeout(quit, SILENCE); }); } finally {
+      clearTimeout(timer);
+      r.abort.signal.removeEventListener('abort', quit);
+    }
+  }
+
+  async receive(pieces, from, to, signal, alive) {
+    const answer = await fetch(this.url, { headers: { Range: `bytes=${from}-${to - 1}` }, signal, cache: 'no-store' });
     if (answer.status !== 206) {
       answer.body?.cancel();
       throw Object.assign(new Error(answer.status === 401 ? 'Please sign in again.' : `The iPhone answered ${answer.status}.`), { final: answer.status < 500 });
@@ -148,6 +199,7 @@ export class Loader {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      alive();
       this.note(value.length);
       for (let used = 0; used < value.length;) {
         const p = pieces[i];
@@ -163,10 +215,17 @@ export class Loader {
   }
 
   forget() {
-    const kept = [...this.pieces.values()].filter((p) => p.data && !p.waiting);
-    if (kept.length <= KEEP) return;
-    kept.sort((a, b) => a.used - b.used);
-    for (const p of kept.slice(0, kept.length - KEEP)) this.pieces.delete(p.n);
+    const oldest = (from, most) => {
+      from.sort((a, b) => a.used - b.used);
+      for (const p of from.slice(0, Math.max(0, from.length - most))) this.pieces.delete(p.n);
+    };
+    const loose = [...this.pieces.values()].filter((p) => p.data && !p.waiting);
+    if (loose.length > KEEP) oldest(loose, KEEP);
+    const extra = this.pieces.size - SHELF;
+    if (extra <= 0) return;
+    // Never what somebody is heading to. Clear some more while at it, so this isn't needed every time.
+    const past = [...this.pieces.values()].filter((p) => p.blob && !p.waiting && !this.heads.some((h) => p.n >= h.at - AHEAD && p.n < h.next));
+    oldest(past, past.length - extra - 400);
   }
 
   note(bytes) {
@@ -192,6 +251,15 @@ export class Loader {
     let bytes = 0;
     for (const [time, size] of this.log) if (time > since) bytes += size;
     return bytes * 8 / 5e6;
+  }
+
+  /** Bytes that are here and follow on from what the busiest reader has read. */
+  ready() {
+    const head = this.heads.reduce((a, b) => (!a || b.at - b.start > a.at - a.start ? b : a), null);
+    if (!head) return 0;
+    let n = head.at + 1;
+    while (n < head.next && (this.pieces.get(n)?.blob || this.pieces.get(n)?.data)) n++;
+    return (n - 1 - head.at) * PIECE;
   }
 
   stop() {
