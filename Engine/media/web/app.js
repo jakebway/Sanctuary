@@ -121,7 +121,7 @@ async function openDetails(item) {
   const again = left && make('button', '', 'Start over');
   if (again) again.onclick = () => { box.close(); delete positions[item.id]; watch(item); };
   const facts = make('dl', '', make('dt', '', 'File'), make('dd', '', `${item.file.split('/').pop()}, ${size(item.size)}`));
-  if (item.small) facts.append(make('dt', '', 'Smaller copy'), make('dd', '', `${size(item.small)}, used when the connection is slow`));
+  if (item.small) facts.append(make('dt', '', 'Lighter version'), make('dd', '', size(item.small)));
   const captions = make('dd', '', 'Checking...');
   facts.append(make('dt', '', 'Captions'), captions);
   const rename = make('button', '', 'Rename');

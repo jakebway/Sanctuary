@@ -193,7 +193,12 @@ export class Loader {
       answer.body?.cancel();
       throw Object.assign(new Error(answer.status === 401 ? 'Please sign in again.' : `The iPhone answered ${answer.status}.`), { final: answer.status < 500 });
     }
-    this.length ??= Number(answer.headers.get('Content-Range').split('/')[1]);
+    const length = Number(answer.headers.get('Content-Range').split('/')[1]);
+    this.length ??= length;
+    if (length !== this.length) { // the lighter version took its place
+      answer.body?.cancel();
+      throw Object.assign(new Error("Your iPhone changed this video. Close it and open it again."), { final: true });
+    }
     const reader = answer.body.getReader();
     let i = 0, part = null, at = 0;
     for (;;) {

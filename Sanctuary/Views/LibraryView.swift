@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LibraryView: View {
     @EnvironmentObject private var library: LibraryStore
-    @EnvironmentObject private var maker: SmallCopyMaker
+    @EnvironmentObject private var lightener: Lightener
     @State private var doomed: MediaItem?
     @State private var naming: MediaItem?
     @State private var name = ""
@@ -97,11 +97,11 @@ struct LibraryView: View {
     }
 
     @ViewBuilder private func detail(_ item: MediaItem) -> some View {
-        if let done = maker.progress[item.id] {
-            ProgressView(value: done).tint(Theme.accent)
-            Text(done > 0 ? "Making a smaller copy" : "Waiting").font(.text(13, .medium, .footnote)).foregroundStyle(Theme.quiet)
+        if let current = lightener.current, current.id == item.id {
+            ProgressView(value: current.done).tint(Theme.accent)
+            Text("Making it lighter, \(Int(current.done * 100))%").monospacedDigit().font(.text(13, .medium, .footnote)).foregroundStyle(Theme.quiet)
         } else {
-            Text(size(item.size) + (item.small > 0 ? " + \(size(item.small)) copy" : ""))
+            Text(item.small > 0 ? "\(size(item.small)), was \(size(item.size))" : size(item.size))
                 .font(.text(13, .medium, .footnote)).foregroundStyle(Theme.quiet)
         }
     }
@@ -110,15 +110,6 @@ struct LibraryView: View {
 
     @ViewBuilder private func choices(_ item: MediaItem) -> some View {
         Button { name = item.title; naming = item } label: { Label("Rename", systemImage: "pencil") }
-        if item.isVideo {
-            if maker.progress[item.id] != nil {
-                Button { maker.cancel(item) } label: { Label("Stop making the smaller copy", systemImage: "xmark") }
-            } else if item.small > 0 {
-                Button { library.deleteSmall(item) } label: { Label("Delete the smaller copy", systemImage: "arrow.uturn.backward") }
-            } else {
-                Button { maker.make(item) } label: { Label("Make a smaller copy", systemImage: "arrow.down.right.and.arrow.up.left") }
-            }
-        }
         Button(role: .destructive) { doomed = item } label: { Label("Delete", systemImage: "trash") }
     }
 

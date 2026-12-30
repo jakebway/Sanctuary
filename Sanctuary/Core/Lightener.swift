@@ -1,0 +1,131 @@
+import SwiftUI
+import UIKit
+
+/// Makes a lighter version of every video by itself, one at a time, whichever way it got into the library.
+/// Shrinker does the work. This decides what's next and when it's a good moment.
+@MainActor
+final class Lightener: ObservableObject {
+    static let shared = Lightener()
+
+    /// The video being worked on, and how far along it is.
+    @Published private(set) var current: (id: String, done: Double)?
+    @Published private(set) var waitsForRoom = false
+
+    /// Whether the lighter version takes the place of the original.
+    @Published var replaces = UserDefaults.standard.bool(forKey: "lighter.replaces") {
+        didSet { UserDefaults.standard.set(replaces, forKey: "lighter.replaces") }
+    }
+
+    private let workshop = Paths.state.appendingPathComponent("Lighter", isDirectory: true)
+    private var shrinker: Shrinker?
+    private var running = false
+    private var failures: [String: Int] = [:]
+
+    /// Videos that can't or needn't get lighter: id -> size, so a different file under the same name gets its chance.
+    private var skipped: [String: Int] {
+        get { UserDefaults.standard.dictionary(forKey: "lighter.skipped") as? [String: Int] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "lighter.skipped") }
+    }
+
+    /// Call once at launch. Looks for new videos every minute, because they can also arrive through the Files app.
+    func start() {
+        guard !running else { return }
+        running = true
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        if !UserDefaults.standard.bool(forKey: "lighter.begun") {
+            // Earlier versions made 720p copies here.
+            for old in (try? FileManager.default.contentsOfDirectory(at: Paths.small, includingPropertiesForKeys: nil)) ?? [] {
+                try? FileManager.default.removeItem(at: old)
+            }
+            UserDefaults.standard.set(true, forKey: "lighter.begun")
+        }
+        Task {
+            while true {
+                if isGoodMoment, let item = await next() { await lighten(item); continue }
+                if replaces { await replaceFinished() }
+                await rest()
+            }
+        }
+    }
+
+    /// The video is being deleted.
+    func forget(_ item: MediaItem) {
+        if current?.id == item.id { shrinker?.stop() }
+        try? FileManager.default.removeItem(at: workshop.appendingPathComponent(item.id))
+        skipped[item.id] = nil
+    }
+
+    private var isGoodMoment: Bool {
+        let phone = UIDevice.current, plugged = phone.batteryState == .charging || phone.batteryState == .full
+        let info = ProcessInfo.processInfo
+        return !info.isLowPowerModeEnabled && info.thermalState.rawValue <= ProcessInfo.ThermalState.fair.rawValue
+            && (plugged || phone.batteryLevel < 0 || phone.batteryLevel > 0.3)
+    }
+
+    private func next() async -> MediaItem? {
+        for item in await Engine.library() {
+            guard item.isVideo, item.small == 0, ["mp4", "m4v", "mov"].contains(item.ext), skipped[item.id] != Int(item.size) else { continue }
+            let file = Paths.media.appendingPathComponent(item.file)
+            let changed = (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? nil
+            if let changed, abs(changed.timeIntervalSinceNow) < 30 { continue } // may still be arriving
+            return item
+        }
+        return nil
+    }
+
+    private func lighten(_ item: MediaItem) async {
+        let source = Paths.media.appendingPathComponent(item.file), target = Paths.small.appendingPathComponent(item.id + ".mp4")
+        do {
+            let plan = try await Shrinker.plan(source)
+            let room = (try? Paths.state.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage) ?? nil
+            waitsForRoom = room.map { $0 < plan.expected * 5 / 2 + 1_000_000_000 } ?? false // the pieces and the result, for a moment
+            guard !waitsForRoom else { return await rest() }
+            let shrinker = Shrinker(source: source, folder: workshop.appendingPathComponent(item.id))
+            self.shrinker = shrinker
+            current = (item.id, 0)
+            defer { current = nil; self.shrinker = nil }
+            try await shrinker.run(plan, to: target) { done in
+                Task { @MainActor in
+                    if let now = self.current, now.id == item.id, done - now.done >= 0.01 { self.current = (item.id, done) }
+                    if !self.isGoodMoment { shrinker.stop() } // goes on from here later
+                }
+            }
+            guard FileManager.default.fileExists(atPath: source.path) else { // deleted meanwhile
+                try? FileManager.default.removeItem(at: target)
+                return
+            }
+            LibraryStore.shared.reload()
+        } catch Shrinker.Trouble.notWorthIt, Shrinker.Trouble.unreadable {
+            skipped[item.id] = Int(item.size)
+        } catch Shrinker.Trouble.stopped {
+            await rest()
+        } catch {
+            // iOS may take the video encoder away while Sanctuary is in the background. That's no reason to give up.
+            if UIApplication.shared.applicationState == .active { failures[item.id, default: 0] += 1 }
+            if failures[item.id, default: 0] >= 3 { skipped[item.id] = Int(item.size) }
+            await rest()
+        }
+    }
+
+    private func rest() async { try? await Task.sleep(nanoseconds: 60_000_000_000) }
+
+    // MARK: Taking the original's place
+
+    private func replaceFinished() async {
+        guard await Engine.status().watching == 0 else { return } // not while somebody has it open
+        for item in await Engine.library() where item.small > 0 {
+            if let plan = try? await Shrinker.plan(Paths.media.appendingPathComponent(item.file)), !plan.hasExtras {
+                replace(item)
+                LibraryStore.shared.reload()
+            }
+        }
+    }
+
+    /// Keeps the name, so the title, captions and your place in it stay.
+    private func replace(_ item: MediaItem) {
+        let original = Paths.media.appendingPathComponent(item.file), lighter = Paths.small.appendingPathComponent(item.id + ".mp4")
+        let added = try? FileManager.default.attributesOfItem(atPath: original.path)[.modificationDate]
+        guard (try? FileManager.default.replaceItemAt(original, withItemAt: lighter)) != nil else { return }
+        if let added { try? FileManager.default.setAttributes([.modificationDate: added], ofItemAtPath: original.path) } // keeps its place in the library
+    }
+}

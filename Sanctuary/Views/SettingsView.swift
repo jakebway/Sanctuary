@@ -3,6 +3,7 @@ import SwiftUI
 /// Running in the background: proof of whether it worked, and what can help.
 struct SettingsView: View {
     @EnvironmentObject private var server: ServerController
+    @EnvironmentObject private var lightener: Lightener
 
     var body: some View {
         SheetPage(title: "Settings") {
@@ -22,6 +23,9 @@ struct SettingsView: View {
                    Binding(get: { server.alertEnabled }, set: { server.setAlert($0) }))
             option("Extra protection", "Helps it survive phone calls and long nights. It uses the lowest-power location setting, which iOS keeps awake. Your location is never saved or sent. Choose \u{201C}Always Allow\u{201D} if iOS asks. The location arrow will show.",
                    Binding(get: { server.locationEnabled }, set: { server.locationEnabled = $0 }))
+            option("Free up space", "Sanctuary makes a lighter version of your videos that looks the same. This deletes the original once that's done, for good. Videos with several languages or subtitles inside keep theirs."
+                   + (lightener.waitsForRoom ? "\n\nThere's too little free space right now to make lighter versions." : ""),
+                   $lightener.replaces)
         }
     }
 

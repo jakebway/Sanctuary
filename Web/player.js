@@ -12,7 +12,7 @@ const BEHIND = 30;  // seconds to keep for rewinding
 
 const Media = globalThis.ManagedMediaSource ?? globalThis.MediaSource;
 
-export class CantPlay extends Error {}
+export class CantPlay extends Error { name = 'CantPlay'; }
 
 const dolby = () => import('@mediabunny/ac3');
 const aac = async () => (await canEncodeAudio('aac')) ? null : import('@mediabunny/aac-encoder');

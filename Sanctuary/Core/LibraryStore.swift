@@ -44,12 +44,8 @@ final class LibraryStore: ObservableObject {
         reload()
     }
 
-    func deleteSmall(_ item: MediaItem) {
-        try? FileManager.default.removeItem(at: Paths.small.appendingPathComponent(item.id + ".mp4"))
-        reload()
-    }
-
     func delete(_ item: MediaItem) {
+        Lightener.shared.forget(item)
         do {
             try FileManager.default.removeItem(at: Paths.media.appendingPathComponent(item.file))
             for extra in [Paths.art.appendingPathComponent(item.id + ".jpg"), Paths.small.appendingPathComponent(item.id + ".mp4"),

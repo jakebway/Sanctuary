@@ -25,19 +25,15 @@ export function openTheater(what, known, whenClosed) {
   document.title = item.title;
   stalls = 0; pictured = item.art;
   $('tip').hidden = true;
-  const speed = saved.get('speed', 0), wanted = saved.get('quality', 'auto');
-  version = item.small && (wanted === 'small' || (wanted === 'auto' && tooSlow(speed))) ? 'small' : 'full';
+  version = best();
   openCaptions(item, tip).then(marks);
   start(positions[item.id]?.at ?? 0);
   wake();
   $('play').focus({ preventScroll: true });
 }
 
-/** Would the full version need more than this connection manages? */
-function tooSlow(speed) {
-  const length = positions[item.id]?.duration || feed?.duration || video.duration;
-  return speed > 0 && length > 0 && item.size * 8 / length / 1e6 > speed * 0.85;
-}
+/** The lighter version looks the same, so it's always the first choice. Not every browser can play it, though. */
+const best = () => (item.small && saved.get('quality', 'auto') !== 'full' && !saved.get('no-lighter', false) ? 'small' : 'full');
 
 async function start(at, skip = false) {
   const mine = ++turn, live = () => mine === turn;
@@ -59,9 +55,14 @@ async function start(at, skip = false) {
     go();
   } catch (error) {
     if (!live()) return;
+    if (version === 'small') { // most likely this browser has no HEVC
+      console.info('Taking the original instead:', error);
+      if (error.name === 'CantPlay') saved.set('no-lighter', true);
+      version = 'full';
+      return start(at, skip);
+    }
     console.info('Letting the browser play it by itself:', error);
-    const ext = version === 'small' ? 'mp4' : item.ext;
-    if (!['mp4', 'm4v', 'mov', 'webm'].includes(ext)) return stopped(error);
+    if (!['mp4', 'm4v', 'mov', 'webm'].includes(item.ext)) return stopped(error);
     video.onerror = () => { if (live()) stopped(error); };
     video.src = url;
     if (at) video.currentTime = at;
@@ -170,14 +171,7 @@ video.addEventListener('waiting', () => {
   if (video.currentTime >= 1) hold();
   if (video.currentTime < 1 || performance.now() - sought < 15000) return; // starting or jumping, not falling behind
   stalls++;
-  if (version !== 'full' || stalls < 2 || saved.get('quality', 'auto') !== 'auto') return;
-  if (item.small) {
-    version = 'small';
-    tip('The connection is slow, so this is now the smaller copy.');
-    start(video.currentTime);
-  } else if (stalls === 2) {
-    tip('This video needs a faster connection. In the Sanctuary app, tap it, then Make a smaller copy.');
-  }
+  if (stalls === 2) tip('The connection is slow right now. If you pause for a few minutes, more of the video loads ahead.');
 });
 // Once it has run dry, collect a bit first. Otherwise it would play a second, stop, play a second...
 let holding = 0;
@@ -347,25 +341,23 @@ $('cc').onclick = () => openPanel($('cc'), () => captionMenu(panel, marks));
 $('quality').onclick = () => openPanel($('quality'), qualityMenu);
 
 function qualityMenu() {
-  const wanted = saved.get('quality', 'auto');
+  const rate = (bytes) => { const length = video.duration; return length ? `${size(bytes)}, needs ${(bytes * 8 / length / 1e6).toFixed(1)} Mbps` : size(bytes); };
   const choice = (key, label, note) => {
     const b = make('button', 'choice', make('span', '', label, make('small', '', note)));
     b.setAttribute('role', 'menuitemradio');
-    b.setAttribute('aria-checked', String(key === wanted));
+    b.setAttribute('aria-checked', String((key === 'full') === (version === 'full')));
     b.onclick = () => {
       saved.set('quality', key);
+      saved.set('no-lighter', false);
       closePanel();
       stalls = 0;
-      const next = item.small && (key === 'small' || (key === 'auto' && tooSlow(saved.get('speed', 0)))) ? 'small' : 'full';
-      if (next !== version) { version = next; start(video.currentTime); }
+      if (best() !== version) { version = best(); start(video.currentTime); }
     };
     return b;
   };
-  const rate = (bytes) => { const length = video.duration; return length ? `${size(bytes)}, needs ${(bytes * 8 / length / 1e6).toFixed(1)} Mbps` : size(bytes); };
-  const rows = [make('h3', '', 'Quality'), choice('auto', 'Automatic', 'Best picture this connection can carry')];
-  rows.push(choice('full', 'Original', rate(item.size)));
-  if (item.small) rows.push(choice('small', 'Smaller copy', rate(item.small)));
-  else rows.push(make('p', 'quiet', 'For slow connections, the Sanctuary app can make a smaller copy: tap the video there.'));
+  const rows = [make('h3', '', 'Quality')];
+  if (item.small) rows.push(choice('auto', 'Lighter', rate(item.small)), choice('full', 'Original', rate(item.size)));
+  else rows.push(make('p', 'quiet', `Original: ${rate(item.size)}. If this video can get lighter without looking worse, the iPhone does that by itself.`));
   const speed = feed?.speed() || saved.get('speed', 0);
   if (speed) rows.push(make('p', 'quiet', `Your connection lately: about ${speed.toFixed(speed < 10 ? 1 : 0)} Mbps`));
   panel.replaceChildren(...rows);
