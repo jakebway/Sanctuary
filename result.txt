@@ -1,0 +1,15 @@
+    func playerViewController(_ playerViewController: AVPlayerViewController, failedToStartPictureInPictureWithError error: Error) { inPicture = false }
+** BUILD SUCCEEDED **
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift:66:14: warning: 'task' mutated after capture by sendable closure
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:8:31: warning: conformance of 'Player' to protocol 'AVPlayerViewControllerDelegate' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:30: warning: reference to captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: capture of 'readers' with non-Sendable type '[AVAssetReader]' in an isolated closure; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: reference to captured var 'readers' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:232:72: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:234:54: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:235:21: warning: mutation of captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:64: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:86: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:276:30: warning: capture of 'input' with non-Sendable type 'AVAssetWriterInput' in a '@Sendable' closure

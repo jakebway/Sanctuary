@@ -1,0 +1,29 @@
+ASK GET /api/library 
+ASK GET /api/library 
+LAB open
+ASK GET /api/library 
+ASK GET /api/choices 
+ASK GET /api/captions/aa 
+ASK GET /captions/aa/k1 
+LAB dismiss
+LAB open now: true
+LAB done, open: true
+ASK POST /api/position/aa {"at":20.0,"duration":70.0}
+ASK GET /api/library 
+ASK GET /api/choices 
+ASK GET /api/library 
+ASK GET /api/captions/cc 
+ASK GET /api/online/cc 
+2026-12-30 21:49:12.124 Sanctuary[12618:40358] includesStylesSubmenu changed value to true from true
+2026-12-30 21:49:12.125 Sanctuary[12618:40358] includesStylesSubmenu changed value to true from true
+ASK GET /api/library 
+LAB open
+ASK GET /api/library 
+ASK GET /api/choices 
+ASK GET /api/captions/aa 
+ASK GET /captions/aa/k1 
+ASK POST /api/position/aa {"at":29.339284949,"duration":70.0}
+ASK POST /api/position/aa {"at":39.339808033,"duration":70.0}
+LAB dismiss
+ASK POST /api/position/aa {"at":45.857876324,"duration":70.0}
+ASK GET /api/library 
