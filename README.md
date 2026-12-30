@@ -10,7 +10,7 @@ Movies and music stay on the phone. Watch them from any web browser, anywhere.</
 ## Set up
 
 1. Download `Sanctuary.ipa` from [Releases](https://github.com/jakebway/Sanctuary/releases/latest) and install it with FlareStore.
-2. Open Sanctuary and tap **Media +** to add a movie or song. You can also drop files into **On My iPhone, Sanctuary** in the Files app.
+2. Open Sanctuary and tap **Media +** to add a movie or song. You can also drop files into **On My iPhone, Sanctuary** in the Files app. Tap a cover to watch it right on the phone.
 3. Tap **Turn on** and follow the two short steps. The first signs you in to Tailscale, a free service that gives the phone its web address.
 4. Open that address on any other device and type the password shown in the app.
 

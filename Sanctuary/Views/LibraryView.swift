@@ -165,7 +165,6 @@ struct LibraryView: View {
             Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped()
         } else {
             LinearGradient(colors: [Theme.accent.opacity(0.45), Theme.card], startPoint: .topLeading, endPoint: .bottomTrailing)
-                .overlay { Text(String(item.title.prefix(1)).uppercased()).font(.heading(40, .largeTitle)).foregroundStyle(.white.opacity(0.75)) }
         }
     }
 }
