@@ -27,6 +27,16 @@ final class LibraryStore: ObservableObject {
         PhotoPicker.present(onStart: { self.adding = true }, onFinish: { self.add($0) })
     }
 
+    /// Opens the library's folder in the Files app. Whatever is put in or taken out there changes the library too.
+    func showInFiles() {
+        var link = URLComponents(url: Paths.media, resolvingAgainstBaseURL: false)
+        link?.scheme = "shareddocuments"
+        guard let url = link?.url else { return }
+        UIApplication.shared.open(url) { opened in
+            if !opened { Presenter.alert("Couldn't open Files", "Open the Files app, tap On My iPhone, then Sanctuary.") }
+        }
+    }
+
     func add(_ files: [URL], openedFromAnotherApp: Bool = false) {
         adding = true
         Task {
