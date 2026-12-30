@@ -88,9 +88,12 @@ final class Shrinker: @unchecked Sendable {
         try await join(plan, pieces, to: draft)
         // Make sure all of it is there before anything relies on it.
         let made = AVURLAsset(url: draft)
-        guard let length = try? await made.load(.duration), abs(length.seconds - plan.length.seconds) < 1.5,
-              let picture = try? await made.loadTracks(withMediaType: .video).first?.load(.timeRange),
-              abs(picture.end.seconds - plan.length.seconds) < 1.5 else { throw Trouble.wentWrong("The result has the wrong length.") }
+        guard let picture = try? await made.loadTracks(withMediaType: .video).first?.load(.timeRange),
+              abs(picture.end.seconds - plan.length.seconds) < 1.5 else { throw Trouble.wentWrong("The picture has the wrong length.") }
+        if let sound = plan.sound {
+            guard let before = try? await sound.load(.timeRange), let after = try? await made.loadTracks(withMediaType: .audio).first?.load(.timeRange),
+                  abs(after.end.seconds - before.end.seconds) < 1.5 else { throw Trouble.wentWrong("The sound has the wrong length.") }
+        }
         let old = (try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         let new = (try? draft.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         guard new > 0, Double(new) < Double(old) * 0.85 else {

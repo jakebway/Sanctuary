@@ -1,6 +1,7 @@
 name: Shrink lab
 on: { push: { branches: [shrink-lab] } }
 concurrency: { group: shrink-lab, cancel-in-progress: true }
+permissions: { contents: write }
 jobs:
   lab:
     runs-on: macos-26
@@ -8,6 +9,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swiftc -O -swift-version 5 lab/main.swift Sanctuary/Core/Shrinker.swift -o shrink && ./shrink lab/film.mp4
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: out, path: "out-*.mp4", if-no-files-found: ignore }
+      - name: Put the result on a branch
+        run: |
+          mkdir out && mv out-*.mp4 out/ && cd out && git init -q -b lab-out && git add -A
+          git -c user.name=lab -c user.email=lab@users.noreply.github.com commit -qm "Lab result"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-out
