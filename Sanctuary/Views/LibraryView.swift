@@ -6,6 +6,7 @@ struct LibraryView: View {
     @State private var doomed: MediaItem?
     @State private var naming: MediaItem?
     @State private var name = ""
+    @State private var captioning: MediaItem?
 
     private var videos: [MediaItem] { library.items.filter(\.isVideo) }
     private var songs: [MediaItem] { library.items.filter { !$0.isVideo } }
@@ -28,6 +29,7 @@ struct LibraryView: View {
                 LazyVStack(spacing: 0) { ForEach(songs) { song($0) } }
             }
         }
+        .sheet(item: $captioning) { CaptionsView(item: $0) }
         .confirmationDialog("Delete \u{201C}\(doomed?.title ?? "")\u{201D} from this iPhone?", isPresented: deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { if let doomed { library.delete(doomed) } }
         } message: {
@@ -64,36 +66,69 @@ struct LibraryView: View {
     private var deleting: Binding<Bool> { Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }) }
 
     private func tile(_ item: MediaItem) -> some View {
-        Menu { choices(item) } label: {
-            VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { Player.shared.open(item) } label: {
                 cover(item)
                     .aspectRatio(16 / 9, contentMode: .fit)
+                    .overlay {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 48, height: 48)
+                            .background(.black.opacity(0.45), in: Circle())
+                            .overlay(Circle().strokeBorder(Theme.rim(0.4)))
+                    }
+                    .overlay(alignment: .bottomLeading) { progress(item) }
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.rim(0)))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .contextMenu { choices(item) }
+            .accessibilityLabel("Play \(item.title)")
+            HStack(alignment: .top, spacing: 4) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title).font(.text(16, .semibold)).lineLimit(2).multilineTextAlignment(.leading)
                     detail(item)
                 }
+                Spacer(minLength: 0)
+                more(item)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func more(_ item: MediaItem) -> some View {
+        Menu { choices(item) } label: {
+            Image(systemName: "ellipsis").foregroundStyle(Theme.quiet).frame(width: 40, height: 40).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(item.title), options")
     }
 
-    private func song(_ item: MediaItem) -> some View {
-        Menu { choices(item) } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "music.note").foregroundStyle(Theme.accent).frame(width: 24)
-                Text(item.title).lineLimit(1)
-                Spacer(minLength: 0)
-                Image(systemName: "ellipsis").foregroundStyle(Theme.quiet)
+    @ViewBuilder private func progress(_ item: MediaItem) -> some View {
+        if let p = library.positions[item.id], p.duration > 0 {
+            GeometryReader { box in
+                Rectangle().fill(Theme.accent).frame(width: box.size.width * min(1, p.at / p.duration), height: 4)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
             }
-            .frame(minHeight: 48)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+    }
+
+    private func song(_ item: MediaItem) -> some View {
+        HStack(spacing: 0) {
+            Button { Player.shared.open(item) } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "play.fill").foregroundStyle(Theme.accent).frame(width: 24)
+                    Text(item.title).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            more(item)
+        }
     }
 
     @ViewBuilder private func detail(_ item: MediaItem) -> some View {
@@ -120,6 +155,7 @@ struct LibraryView: View {
     private func size(_ bytes: Int64) -> String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
 
     @ViewBuilder private func choices(_ item: MediaItem) -> some View {
+        if item.isVideo { Button { captioning = item } label: { Label("Captions", systemImage: "captions.bubble") } }
         Button { name = item.title; naming = item } label: { Label("Rename", systemImage: "pencil") }
         Button(role: .destructive) { doomed = item } label: { Label("Delete", systemImage: "trash") }
     }

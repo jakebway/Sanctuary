@@ -35,7 +35,7 @@ final class BackgroundKeeper {
         guard !observers.isEmpty, engine?.isRunning != true else { return }
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, options: .mixWithOthers)
+            if !Player.shared.isOpen { try session.setCategory(.playback, options: .mixWithOthers) }
             try? session.setPreferredIOBufferDuration(0.1) // wakes the phone less often
             try session.setActive(true)
             let engine = engine ?? Self.makeEngine()
@@ -57,6 +57,7 @@ final class BackgroundKeeper {
         observers = []
         engine?.stop()
         engine = nil
+        guard !Player.shared.isOpen else { return } // it lets go of the sound itself
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 

@@ -63,7 +63,7 @@ final class Lightener: ObservableObject {
     private var isGoodMoment: Bool {
         let phone = UIDevice.current, plugged = phone.batteryState == .charging || phone.batteryState == .full
         let info = ProcessInfo.processInfo
-        return !info.isLowPowerModeEnabled && info.thermalState.rawValue <= ProcessInfo.ThermalState.fair.rawValue
+        return !Player.shared.isOpen && !info.isLowPowerModeEnabled && info.thermalState.rawValue <= ProcessInfo.ThermalState.fair.rawValue
             && (plugged || phone.batteryLevel < 0 || phone.batteryLevel > 0.3)
     }
 
@@ -121,7 +121,7 @@ final class Lightener: ObservableObject {
         // Deleting can't be undone, so first make sure that every browser in use can play what's left.
         if status.phase != .off { waitsForBrowser = (status.without ?? 0) > 0 }
         let finished = await Engine.library().filter { $0.small > 0 }
-        guard !waitsForBrowser, (status.players ?? 0) > 0, status.watching == 0 else { return }
+        guard !waitsForBrowser, (status.players ?? 0) > 0, status.watching == 0, !Player.shared.isOpen else { return }
         for item in finished {
             guard let plan = try? await Shrinker.plan(Paths.media.appendingPathComponent(item.file)), !plan.hasTVCaptions else { continue }
             let lighter = Paths.small.appendingPathComponent(item.id + ".mp4")
@@ -132,7 +132,7 @@ final class Lightener: ObservableObject {
             if plan.subtitles > 0 {
                 guard let saved = await Engine.keepCaptions(item.id), saved >= plan.subtitles else { continue }
             }
-            guard await Engine.status().watching == 0 else { return }
+            guard await Engine.status().watching == 0, !Player.shared.isOpen else { return }
             replace(item)
             LibraryStore.shared.reload()
         }

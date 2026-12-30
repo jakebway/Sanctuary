@@ -254,7 +254,7 @@ func (c *counter) Unwrap() http.ResponseWriter { return c.ResponseWriter }
 
 func (s *Server) members(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !s.gate.allows(r) {
+		if !isOwner(r) && !s.gate.allows(r) {
 			http.Error(w, "Please sign in", http.StatusUnauthorized)
 			return
 		}
@@ -407,7 +407,9 @@ func (s *Server) savePosition(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Bad request", http.StatusBadRequest)
 		return
 	}
-	s.watching.Store(visitorOf(r), time.Now())
+	if !isOwner(r) {
+		s.watching.Store(visitorOf(r), time.Now())
+	}
 	p.When = time.Now().Unix()
 	s.posMu.Lock()
 	defer s.posMu.Unlock()

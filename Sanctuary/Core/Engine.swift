@@ -72,12 +72,36 @@ enum Engine {
 
     /// Saves the captions inside a video as files. Returns how many there were, or nil if it didn't work.
     static func keepCaptions(_ id: String) async -> Int? {
-        await withCheckedContinuation { done in
+        let config = Engine.config
+        return await withCheckedContinuation { done in
             DispatchQueue.global(qos: .utility).async { // walks through the whole video, so not on the shared queue
-                let count = Int(pass(id) { SanctuaryKeepCaptions($0) })
+                let count = Int(pass(config) { c in pass(id) { SanctuaryKeepCaptions(c, $0) } })
                 done.resume(returning: count < 0 ? nil : count)
             }
         }
+    }
+
+    /// Does what the website does: captions, choices and watch positions. Works while the server is off too.
+    static func ask(_ method: String, _ path: String, _ body: String = "") async throws -> Data {
+        struct Answer: Decodable { let code: Int; let text: String }
+        struct Refusal: LocalizedError { let errorDescription: String? }
+        let config = Engine.config
+        let answer: Answer? = await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .userInitiated).async { // some of it takes a minute, so not on the shared queue
+                let text = pass(config) { c in pass(method) { m in pass(path) { p in pass(body) { b in SanctuaryAsk(c, m, p, b) } } } }
+                guard let text else { return done.resume(returning: nil) }
+                defer { SanctuaryFree(text) }
+                done.resume(returning: try? JSONDecoder().decode(Answer.self, from: Data(bytes: text, count: strlen(text))))
+            }
+        }
+        guard let answer, (200..<300).contains(answer.code) else {
+            throw Refusal(errorDescription: answer?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? "Something went wrong.")
+        }
+        return Data(answer.text.utf8)
+    }
+
+    static func ask<T: Decodable>(_ type: T.Type, _ method: String, _ path: String, _ body: String = "") async throws -> T {
+        try JSONDecoder().decode(type, from: await ask(method, path, body))
     }
 
     private static func pass<T>(_ text: String, _ body: (UnsafeMutablePointer<CChar>) -> T) -> T {

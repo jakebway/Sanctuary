@@ -91,6 +91,9 @@ final class ServerController: ObservableObject {
         }
     }
 
+    /// The player is done with the sound.
+    func soundIsFree() { if isOn { keeper.rebuild() } else { keeper.stop() } }
+
     // MARK: The heartbeat
 
     private func schedule() {

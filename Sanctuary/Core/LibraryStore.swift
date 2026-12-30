@@ -7,6 +7,10 @@ final class LibraryStore: ObservableObject {
     static let shared = LibraryStore()
     @Published private(set) var items: [MediaItem] = []
     @Published private(set) var adding = false
+    @Published private(set) var positions: [String: Position] = [:]
+
+    /// How far somebody got in a video, here or on the website.
+    struct Position: Decodable, Equatable { let at: Double; let duration: Double }
     private var coverless: Set<String> = []
     private var drawing = false
 
@@ -17,8 +21,19 @@ final class LibraryStore: ObservableObject {
     func reload() {
         Task {
             items = await Engine.library()
+            await readPositions()
             await drawCovers()
         }
+    }
+
+    private func readPositions() async {
+        struct Answer: Decodable { let positions: [String: Position] }
+        if let answer = try? await Engine.ask(Answer.self, "GET", "/api/library") { positions = answer.positions }
+    }
+
+    func position(in item: MediaItem) async -> Double {
+        await readPositions()
+        return positions[item.id]?.at ?? 0
     }
 
     func pickFiles() { FilePicker.present { self.add($0) } }
@@ -45,6 +60,7 @@ final class LibraryStore: ObservableObject {
     }
 
     func delete(_ item: MediaItem) {
+        Player.shared.closeIfPlaying(item)
         Lightener.shared.forget(item)
         do {
             try FileManager.default.removeItem(at: Paths.media.appendingPathComponent(item.file))

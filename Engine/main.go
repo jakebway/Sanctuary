@@ -20,6 +20,7 @@ import (
 var (
 	mu      sync.Mutex
 	current *node.Node
+	offline *media.Server // answers the app while the server is off
 )
 
 func main() {}
@@ -39,7 +40,7 @@ func SanctuaryStart(config *C.char) {
 	mu.Lock()
 	defer mu.Unlock()
 	if current == nil {
-		current = node.Start(c, listenTo)
+		current, offline = node.Start(c, listenTo), nil
 	}
 }
 
@@ -93,15 +94,46 @@ func library(config *C.char) (*media.Library, bool) {
 }
 
 // SanctuaryKeepCaptions saves the captions inside a video as files. It returns how many there were, or -1 if that
-// didn't work or the server is off.
+// didn't work.
 //
 //export SanctuaryKeepCaptions
-func SanctuaryKeepCaptions(id *C.char) C.int {
-	n := running()
-	if n == nil {
+func SanctuaryKeepCaptions(config, id *C.char) C.int {
+	s := site(config)
+	if s == nil {
 		return -1
 	}
-	return C.int(n.Site().KeepInside(C.GoString(id)))
+	return C.int(s.KeepInside(C.GoString(id)))
+}
+
+// SanctuaryAsk does what the website does, for the app's own player. It works whether or not the server is on, and
+// can take a while. The answer is {"code": 200, "text": "..."}.
+//
+//export SanctuaryAsk
+func SanctuaryAsk(config, method, path, body *C.char) *C.char {
+	s := site(config)
+	if s == nil {
+		return text(map[string]any{"code": 500, "text": ""})
+	}
+	code, answer := s.Ask(C.GoString(method), C.GoString(path), C.GoString(body))
+	return text(map[string]any{"code": code, "text": answer})
+}
+
+// site is the running website, or one that nobody can reach while the server is off.
+func site(config *C.char) *media.Server {
+	mu.Lock()
+	defer mu.Unlock()
+	if current != nil {
+		return current.Site()
+	}
+	if offline == nil {
+		var c media.Config
+		if json.Unmarshal([]byte(C.GoString(config)), &c) != nil {
+			return nil
+		}
+		offline = media.New(c)
+		offline.Ear = listenTo
+	}
+	return offline
 }
 
 //export SanctuarySetPassword
