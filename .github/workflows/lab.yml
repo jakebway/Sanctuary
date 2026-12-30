@@ -1,0 +1,39 @@
+name: Player lab
+on: { push: { branches: [player-lab] } }
+permissions: { contents: write }
+concurrency: { group: player-lab, cancel-in-progress: true }
+jobs:
+  lab:
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Build
+        run: |
+          mkdir -p build-engine out
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          clang -target arm64-apple-ios17.0-simulator -isysroot "$SDK" -c lab/stub.c -o stub.o && ar rcs build-engine/libStub.a stub.o
+          xcodegen generate --spec project.yml
+          xcodebuild -project Sanctuary.xcodeproj -scheme Sanctuary -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 build > out/build.log 2>&1 || true
+          grep -E "error:|Sanctuary/.*warning:|BUILD" out/build.log | sort -u > out/result.txt; cat out/result.txt
+      - name: Run
+        run: |
+          APP=$(find build/Build/Products -name Sanctuary.app | head -1); [ -n "$APP" ]
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) for x in d[k] if 'iPhone' in x['name'] and 'iOS' in k][-1])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b > /dev/null; xcrun simctl install $ID "$APP"
+          C=$(xcrun simctl get_app_container $ID com.jakebway.sanctuary data); mkdir -p "$C/Documents/Movies" "$C/Documents/Music"; cp lab/film.mp4 "$C/Documents/Movies/film.mp4"; head -c 100000 /dev/urandom > "$C/Documents/Movies/other.mkv"
+          (xcrun simctl launch --console-pty $ID com.jakebway.sanctuary > out/console.txt 2>&1 &)
+          for i in $(seq 1 60); do grep -q "ASK GET /api/library" out/console.txt && break; sleep 1; done
+          sleep 8; xcrun simctl io $ID screenshot out/1-library.png
+          for i in $(seq 1 60); do grep -q "LAB open$\|LAB open.$" out/console.txt && break; sleep 1; done
+          sleep 4; xcrun simctl io $ID screenshot out/2-start.png; sleep 10; xcrun simctl io $ID screenshot out/3-playing.png
+          for i in $(seq 1 60); do grep -q "LAB open now" out/console.txt && break; sleep 1; done
+          sleep 5; xcrun simctl io $ID screenshot out/4-mkv.png; sleep 6; cat out/console.txt
+      - name: Put the result on a branch
+        if: always()
+        run: |
+          cd out && git init -q -b lab-${{ matrix.mac }} && git add -A
+          git -c user.name=lab -c user.email=lab@users.noreply.github.com commit -qm "Lab result"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-${{ matrix.mac }}
