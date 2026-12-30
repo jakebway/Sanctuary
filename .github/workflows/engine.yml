@@ -24,7 +24,16 @@ jobs:
         with:
           go-version: "1.27.x"
           cache: false
-      - run: sudo apt-get update -q && sudo apt-get install -yq llvm-18 lld-18 && echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+      - name: Get the tools to pack the engine
+        run: |
+          # Ubuntu's servers sometimes hang, so give each attempt two minutes.
+          for attempt in 1 2 3 4; do
+            [ -x /usr/lib/llvm-18/bin/llvm-ar ] && [ -x /usr/lib/llvm-18/bin/ld64.lld ] && break
+            sudo timeout 120 apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=2 update -q || true
+            sudo timeout 120 apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=2 install -yq llvm-18 lld-18 || true
+          done
+          /usr/lib/llvm-18/bin/llvm-ar --version
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
       - run: python3 -m pip install --break-system-packages ziglang==0.17.1
       - run: cd Engine && go get tailscale.com@v1.106.8 && go mod tidy
       - run: cd Engine && go vet ./... && go test -v ./...
