@@ -5,6 +5,7 @@ const PIECE = 64 * 1024;
 const RUN = 8;         // pieces per request when fetching ahead. Each is handed over as soon as it has arrived.
 const LANES = 5;       // browsers allow six connections per site. The sixth is for pieces needed right now.
 const AHEAD = 144;     // pieces to fetch before they're asked for (9 MB)
+const HEADS = 2;       // places to read from at once: picture and sound
 const KEEP = 420;      // pieces to remember (26 MB)
 
 export class Loader {
@@ -13,8 +14,7 @@ export class Loader {
     this.pieces = new Map();  // number -> { promise, data, request, waiting, used }
     this.requests = new Set();
     this.length = null;
-    this.next = null;         // where fetching ahead has got to
-    this.goal = -1;
+    this.heads = [];          // places being read from: { start, at, next, first }. Newest last.
     this.eager = false;       // fetch ahead? Off while the file is only being looked into.
     this.log = [];            // [time, bytes, busy lanes] of what arrived lately
     this.stopped = false;
@@ -30,15 +30,7 @@ export class Loader {
     await this.size();
     const first = Math.floor(from / PIECE), last = Math.floor((to - 1) / PIECE);
     const waiting = this.want(first, last);
-    if (this.eager) {
-      if (this.next === null || first > this.next + AHEAD || first < this.goal - 2 * AHEAD) { // a jump
-        for (const r of this.requests) if (!r.pieces.some((p) => p.waiting)) r.abort.abort();
-        this.next = last + 1;
-      }
-      this.next = Math.max(this.next, last + 1);
-      this.goal = last + AHEAD;
-      this.fill();
-    }
+    if (this.eager) { this.follow(first, last); this.fill(); }
     const parts = await waiting;
     const out = new Uint8Array(to - from);
     parts.forEach((part, i) => {
@@ -47,6 +39,38 @@ export class Loader {
       out.set(part.subarray(a - start, b - start), a - from);
     });
     return out;
+  }
+
+  /**
+   * Keeps track of who reads where. Some films store the sound far away from the picture, so there can be two readers.
+   * Following only one would throw away the other's head start each time they take turns.
+   */
+  follow(first, last) {
+    let head = this.heads.find((h) => first >= h.at - AHEAD && first <= h.next + 8);
+    if (!head) {
+      head = { start: first, at: last, next: last + 1, first: this.heads.length ? 4 : 5 * RUN };
+      this.heads.push(head);
+      if (this.heads.length > HEADS) { this.heads.shift(); this.dropStrays(); }
+    } else { // most recently used goes last
+      this.heads.splice(this.heads.indexOf(head), 1);
+      this.heads.push(head);
+    }
+    head.at = Math.max(head.at, last);
+    head.next = Math.max(head.next, last + 1);
+  }
+
+  /** Somebody jumped to another moment: forget where was being read. */
+  jump() {
+    this.heads = [];
+    this.dropStrays();
+  }
+
+  /** Calls off downloads that nobody waits for and no reader is heading to. */
+  dropStrays() {
+    for (const r of this.requests) {
+      const n = r.pieces[0].n;
+      if (!r.pieces.some((p) => p.waiting) && !this.heads.some((h) => n >= h.start && n < h.next)) r.abort.abort();
+    }
   }
 
   /** Pieces first..last, fetching right away whichever nobody is fetching yet. */
@@ -77,12 +101,18 @@ export class Loader {
   }
 
   fill() {
-    const end = Math.min(this.goal, Math.floor((this.length - 1) / PIECE));
+    const end = Math.floor((this.length - 1) / PIECE);
     while (!this.stopped && this.requests.size < LANES) {
-      while (this.next <= end && this.pieces.has(this.next)) this.next++;
-      if (this.next > end) return;
-      const run = [];
-      while (run.length < RUN && this.next <= end && !this.pieces.has(this.next)) run.push(this.add(this.next++));
+      let best = null, least = Infinity;
+      for (const h of this.heads) {
+        // The faster somebody reads, the further ahead it pays to fetch. Sound needs far less than picture.
+        const goal = Math.min(end, h.at + Math.min(AHEAD, h.first + 2 * (h.at - h.start)));
+        while (h.next <= goal && this.pieces.has(h.next)) h.next++;
+        if (h.next <= goal && h.next - h.at < least) { best = { h, goal }; least = h.next - h.at; }
+      }
+      if (!best) return;
+      const { h, goal } = best, run = [];
+      while (run.length < RUN && h.next <= goal && !this.pieces.has(h.next)) run.push(this.add(h.next++));
       this.request(run);
     }
   }
@@ -154,6 +184,14 @@ export class Loader {
       if (gap < 3000) { bytes += full[i][1]; time += gap; }
     }
     return time > 700 ? bytes * 8 / time / 1000 : 0;
+  }
+
+  /** Megabits per second in the last five seconds, whatever was asked for. */
+  arriving() {
+    const since = performance.now() - 5000;
+    let bytes = 0;
+    for (const [time, size] of this.log) if (time > since) bytes += size;
+    return bytes * 8 / 5e6;
   }
 
   stop() {

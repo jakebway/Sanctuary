@@ -24,6 +24,7 @@ Movies and music stay on the phone. Watch them from any web browser, anywhere.</
 | Browsers refuse MKV files and Dolby sound | The browser watching the video repackages it on the fly. The phone only sends the file. |
 | A phone's upload is slow | The website downloads over five connections at once and can switch to a smaller copy of a video. See [docs/speed.md](docs/speed.md). |
 | Captions come in many forms | It reads them from inside MKV and MP4 files, from files next to the movie, or from files you add on the website. It can also find them online by itself, or let you browse them. They're saved in the **Captions** folder in the Files app, and every device shows the same ones. Only the title and a fingerprint of the file are sent. |
+| Some big videos have no table of contents, so browsers search the whole file first | The phone makes one, which takes a moment because the file is right there. |
 | Captions are often out of sync | It quietly listens for when people talk and lines the captions up with the voices, on the phone. This can't hear DTS or TrueHD sound. |
 | The address is public | Nothing shows without the password. Guessing is limited, and changing the password signs everyone out. |
 

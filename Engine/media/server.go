@@ -51,12 +51,15 @@ type Server struct {
 	tracks     sync.Map   // file -> captions found inside it
 	extracting sync.Mutex // held while pulling captions out of a movie
 
-	matchMu   sync.Mutex
-	timingMu  sync.Mutex
-	keeping   sync.Mutex // captions files
-	choicesMu sync.Mutex
-	voicesMu  sync.Mutex // held while listening, since once is work enough
-	heard     struct {   // the last movie listened to
+	matchMu      sync.Mutex
+	timingMu     sync.Mutex
+	contentsMu   sync.Mutex
+	contentsKey  string
+	contentsMade Contents
+	keeping      sync.Mutex // captions files
+	choicesMu    sync.Mutex
+	voicesMu     sync.Mutex // held while listening, since once is work enough
+	heard        struct {   // the last movie listened to
 		key string
 		v   voices
 		err error
@@ -114,6 +117,7 @@ func New(c Config) *Server {
 	s.mux.HandleFunc("GET /api/titles", s.members(s.searchTitles))
 	s.mux.HandleFunc("POST /api/match/{id}", s.members(s.setMatch))
 	s.mux.HandleFunc("GET /captions/{id}/{key}", s.members(s.getCaption))
+	s.mux.HandleFunc("GET /api/contents/{id}", s.members(s.contents))
 	s.mux.HandleFunc("GET /media/{id}", s.members(s.file))
 	s.mux.HandleFunc("GET /art/{id}", s.members(s.art))
 	return s

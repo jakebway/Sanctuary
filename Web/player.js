@@ -17,8 +17,35 @@ export class CantPlay extends Error {}
 const dolby = () => import('@mediabunny/ac3');
 const aac = async () => (await canEncodeAudio('aac')) ? null : import('@mediabunny/aac-encoder');
 
-/** Starts playing url in the video element. Returns a function that stops it. */
-export async function play(video, url, startAt = 0) {
+/**
+ * Some files have no table of contents, so the only way to learn how long they are is to hop through all of it, which
+ * takes forever over the internet. The iPhone makes one instead (contents.go), and this hands it to mediabunny.
+ * mediabunny has no official way in, so this relies on its insides. Check it when updating the version in package.json.
+ */
+async function addContents(input, get) {
+  const demuxer = await input._getDemuxer();
+  if (demuxer.isFragmented) {
+    const tracks = demuxer.tracks.filter((t) => t.fragmentLookupTable?.length === 0);
+    if (!tracks.length) return;
+    const contents = await get();
+    for (const track of tracks) {
+      const points = contents[track.id] ?? [];
+      for (let i = 0; i < points.length; i += 2) track.fragmentLookupTable.push({ timestamp: points[i], moofOffset: points[i + 1], trunNumber: 1, sampleNumber: 1 });
+    }
+  } else if (demuxer.segments?.[0]?.tracks.every((t) => t.cuePoints?.length === 0)) {
+    const points = (await get())[''] ?? [], [segment] = demuxer.segments;
+    for (const track of segment.tracks) {
+      track.cuePoints = [];
+      for (let i = 0; i < points.length; i += 2) track.cuePoints.push({ time: points[i], trackId: track.id, clusterPosition: points[i + 1] });
+    }
+  }
+}
+
+/**
+ * Starts playing url in the video element. contents() asks the iPhone for a table of contents. signal calls it off.
+ * onLoading gets a function that tells how fast data arrives, before anything plays. Returns a way to stop it.
+ */
+export async function play(video, url, { at: startAt = 0, contents, signal, onLoading } = {}) {
   if (!Media) throw new CantPlay('This browser is too old for this video. Try Chrome, Edge or Safari.');
   const loader = new Loader(url);
   const input = new Input({
@@ -26,6 +53,8 @@ export async function play(video, url, startAt = 0) {
     source: new CustomSource({ getSize: () => loader.size(), read: (from, to) => loader.read(from, to), maxCacheSize: 8 * 1024 * 1024 }),
   });
   const giveUp = () => { input.dispose(); loader.stop(); };
+  onLoading?.(() => loader.arriving());
+  signal?.addEventListener('abort', giveUp, { once: true });
   let vTrack, aTrack, duration;
   try {
     if (!(await input.canRead())) throw new CantPlay("Browsers can't open this kind of file. An MP4 or MKV version will work.");
@@ -33,6 +62,7 @@ export async function play(video, url, startAt = 0) {
     if (!vTrack) throw new CantPlay("There's no video in this file.");
     // Phone videos filmed upright carry a "turn me" note that only the browser's own player follows everywhere.
     if (await vTrack.getRotation()) throw new CantPlay('This video is stored sideways.');
+    if (contents) await addContents(input, contents).catch((error) => console.info('No table of contents:', error));
     // Get what Dolby sound needs while still looking through the file: together they're half a megabyte.
     if (['ac3', 'eac3'].includes(await aTrack?.getCodec())) for (const helper of [dolby, aac]) helper().catch(() => {});
     duration = (await input.getDurationFromMetadata()) || (await input.computeDuration());
@@ -116,6 +146,7 @@ export async function play(video, url, startAt = 0) {
   async function load(time) {
     const mine = ++run;
     loader.eager = true;
+    loader.jump();
     const live = () => mine === run && !stopped;
     output?.cancel().catch(() => {});
     await settled();
@@ -216,6 +247,7 @@ export async function play(video, url, startAt = 0) {
     duration,
     /** Megabits per second lately, or 0 if unknown. */
     speed: () => loader.speed(),
+    arriving: () => loader.arriving(),
     converted: convert,
     stop() {
       stopped = true;

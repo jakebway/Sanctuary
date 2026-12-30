@@ -6,6 +6,8 @@ import { icon } from './icons.js';
 const theater = $('theater'), video = $('video'), seek = $('seek'), panel = $('panel');
 let item = null, positions = {}, closed = () => {};
 let feed = null;         // what player.js returned, if it's the one playing
+let opening = null;      // calls off a video that's still being opened
+let arriving = null;     // tells how fast data comes in
 let turn = 0;            // goes up with every open, close and quality change, so late answers can be ignored
 let version = 'full';    // 'full' or 'small'
 let stalls = 0, dragging = false, idle = 0, pictured = false, backTo = null;
@@ -46,7 +48,11 @@ async function start(at) {
   try {
     const { play } = await import('./player/player.js');
     if (!live()) return;
-    const result = await play(video, url, at);
+    opening = new AbortController();
+    const result = await play(video, url, {
+      at, signal: opening.signal, onLoading: (rate) => { arriving = rate; },
+      contents: version === 'full' ? () => api(`/api/contents/${item.id}`) : null,
+    });
     if (!live()) return result.stop();
     feed = result;
     if (result.silent) tip("This browser can't play this video's sound.");
@@ -64,6 +70,8 @@ async function start(at) {
 }
 
 function stopFeed() {
+  opening?.abort();
+  opening = arriving = null;
   feed?.stop();
   feed = null;
   video.onerror = null;
@@ -135,6 +143,18 @@ function busy(text = '', final = false) {
   $('spinner').lastElementChild.textContent = text;
 }
 function spinner() { $('spinner').hidden = true; }
+
+// When loading takes a while, say what it's waiting for: nearly always the iPhone's own upload speed.
+let waited = 0;
+setInterval(() => {
+  if (theater.hidden || $('spinner').hidden || $('spinner').classList.contains('stopped') || !arriving) { waited = 0; return; }
+  if (++waited < 5) return;
+  const rate = arriving(), length = positions[item.id]?.duration || video.duration;
+  const needs = length > 0 && Number.isFinite(length) ? (version === 'small' ? item.small : item.size) * 8 / length / 1e6 : 0;
+  const mbps = (n) => n.toFixed(n < 10 ? 1 : 0);
+  busy(rate < 0.05 ? (waited > 12 ? "Nothing is coming in from your iPhone. Check that it's online and Sanctuary is on." : 'Still loading...')
+    : `Still loading. Your iPhone is sending ${mbps(rate)} Mbps${needs > rate ? `, and this video needs about ${mbps(needs)}` : ''}.`);
+}, 1000);
 
 let tipTimer = 0;
 function tip(text) {
