@@ -26,13 +26,15 @@ final class Shrinker: @unchecked Sendable {
 
     /// What to make of a video, or why not to.
     struct Plan {
-        let track: AVAssetTrack, sound: AVAssetTrack?
+        let track: AVAssetTrack, sounds: [AVAssetTrack] // the main one first
         let length: CMTime, size: CGSize, transform: CGAffineTransform, frameRate: Float, timescale: CMTimeScale
         let format: CMFormatDescription
         let bits: Double // per second, picture only
-        var expected: Int64 { Int64((bits + 200_000) * length.seconds / 8) }
-        /// Other languages or subtitles inside the file, which the smaller one won't have.
-        let hasExtras: Bool
+        var expected: Int64 { Int64((bits + 200_000 * Double(sounds.count)) * length.seconds / 8) }
+        /// Subtitles inside the file. The lighter version won't have them, so they have to be saved elsewhere.
+        let subtitles: Int
+        /// Old TV captions, which can't be saved.
+        let hasTVCaptions: Bool
     }
 
     static func plan(_ source: URL) async throws -> Plan {
@@ -52,13 +54,15 @@ final class Shrinker: @unchecked Sendable {
         let ideal = share * pixels * (frames <= 30 ? frames : 30 + (frames - 30) / 2)
         // A video that's this light already has lost detail before. Another round would show.
         guard Double(bits) > ideal * 1.1 else { throw Trouble.notWorthIt }
-        let sounds = (try? await asset.loadTracks(withMediaType: .audio)) ?? []
-        var sound = sounds.first
-        for other in sounds { if (try? await other.load(.isEnabled)) == true { sound = other; break } }
-        var texts = 0
-        for kind in [AVMediaType.text, .subtitle, .closedCaption] { texts += ((try? await asset.loadTracks(withMediaType: kind)) ?? []).count }
-        return Plan(track: track, sound: sound, length: range.end, size: size, transform: transform, frameRate: rate,
-                    timescale: timescale, format: format, bits: min(ideal, Double(bits) * 0.65), hasExtras: sounds.count > 1 || texts > 0)
+        var sounds = try await asset.loadTracks(withMediaType: .audio)
+        for (i, sound) in sounds.enumerated() where (try? await sound.load(.isEnabled)) == true {
+            sounds.insert(sounds.remove(at: i), at: 0)
+            break
+        }
+        let subtitles = try await asset.loadTracks(withMediaType: .subtitle).count
+        let tv = try await asset.loadTracks(withMediaType: .closedCaption).count
+        return Plan(track: track, sounds: sounds, length: range.end, size: size, transform: transform, frameRate: rate,
+                    timescale: timescale, format: format, bits: min(ideal, Double(bits) * 0.65), subtitles: subtitles, hasTVCaptions: tv > 0)
     }
 
     /// Makes the smaller file. Can be called again after an interruption to go on where it was.
@@ -86,14 +90,7 @@ final class Shrinker: @unchecked Sendable {
         let draft = folder.appendingPathComponent("whole.mp4")
         try? FileManager.default.removeItem(at: draft)
         try await join(plan, pieces, to: draft)
-        // Make sure all of it is there before anything relies on it.
-        let made = AVURLAsset(url: draft)
-        guard let picture = try? await made.loadTracks(withMediaType: .video).first?.load(.timeRange),
-              abs(picture.end.seconds - plan.length.seconds) < 1.5 else { throw Trouble.wentWrong("The picture has the wrong length.") }
-        if let sound = plan.sound {
-            guard let before = try? await sound.load(.timeRange), let after = try? await made.loadTracks(withMediaType: .audio).first?.load(.timeRange),
-                  abs(after.end.seconds - before.end.seconds) < 1.5 else { throw Trouble.wentWrong("The sound has the wrong length.") }
-        }
+        guard await Self.isComplete(draft, plan) else { throw Trouble.wentWrong("Something is missing.") }
         let old = (try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         let new = (try? draft.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         guard new > 0, Double(new) < Double(old) * 0.85 else {
@@ -103,6 +100,19 @@ final class Shrinker: @unchecked Sendable {
         try? FileManager.default.removeItem(at: target)
         try FileManager.default.moveItem(at: draft, to: target)
         try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Whether all of the picture and every language made it into the lighter version.
+    static func isComplete(_ file: URL, _ plan: Plan) async -> Bool {
+        let made = AVURLAsset(url: file)
+        guard let picture = try? await made.loadTracks(withMediaType: .video).first?.load(.timeRange),
+              abs(picture.end.seconds - plan.length.seconds) < 1.5,
+              let sounds = try? await made.loadTracks(withMediaType: .audio), sounds.count == plan.sounds.count else { return false }
+        for (before, after) in zip(plan.sounds, sounds) {
+            guard let old = try? await before.load(.timeRange), let new = try? await after.load(.timeRange),
+                  abs(old.end.seconds - new.end.seconds) < 1.5 else { return false }
+        }
+        return true
     }
 
     // MARK: Pieces
@@ -173,29 +183,35 @@ final class Shrinker: @unchecked Sendable {
         picture.mediaTimeScale = plan.timescale
         writer.add(picture)
 
-        var soundReader: AVAssetReader?, soundOutput: AVAssetReaderTrackOutput?, sound: AVAssetWriterInput?
-        if let wanted = plan.sound {
-            let asset = AVURLAsset(url: source)
-            if let track = try await asset.loadTracks(withMediaType: .audio).first(where: { $0.trackID == wanted.trackID }) {
-                let form = try await track.load(.formatDescriptions).first, bits = try await track.load(.estimatedDataRate)
-                let keep = form.map { CMFormatDescriptionGetMediaSubType($0) == kAudioFormatMPEG4AAC } == true && bits < 260_000
-                let reader = try AVAssetReader(asset: asset)
-                let output = AVAssetReaderTrackOutput(track: track, outputSettings: keep ? nil : [
-                    AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 48000, AVNumberOfChannelsKey: 2,
-                    AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false
-                ])
-                output.alwaysCopiesSampleData = false
-                guard reader.canAdd(output) else { throw Trouble.unreadable }
-                reader.add(output)
-                let input = AVAssetWriterInput(mediaType: .audio, outputSettings: keep ? nil : [
-                    AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48000, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 192_000
-                ], sourceFormatHint: keep ? form : nil)
-                input.expectsMediaDataInRealTime = false
-                writer.add(input)
-                guard reader.startReading() else { throw reader.error ?? Trouble.unreadable }
-                (soundReader, soundOutput, sound) = (reader, output, input)
-            }
+        var sounds: [(reader: AVAssetReader, output: AVAssetReaderTrackOutput, input: AVAssetWriterInput)] = []
+        let film = AVURLAsset(url: source), tracks = try await film.loadTracks(withMediaType: .audio)
+        for wanted in plan.sounds {
+            guard let track = tracks.first(where: { $0.trackID == wanted.trackID }) else { throw Trouble.unreadable }
+            let form = try await track.load(.formatDescriptions).first, bits = try await track.load(.estimatedDataRate)
+            let keep = form.map { CMFormatDescriptionGetMediaSubType($0) == kAudioFormatMPEG4AAC } == true && bits < 260_000
+            let reader = try AVAssetReader(asset: film)
+            let output = AVAssetReaderTrackOutput(track: track, outputSettings: keep ? nil : [
+                AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 48000, AVNumberOfChannelsKey: 2,
+                AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false
+            ])
+            output.alwaysCopiesSampleData = false
+            guard reader.canAdd(output) else { throw Trouble.unreadable }
+            reader.add(output)
+            let input = AVAssetWriterInput(mediaType: .audio, outputSettings: keep ? nil : [
+                AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48000, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 192_000
+            ], sourceFormatHint: keep ? form : nil)
+            input.expectsMediaDataInRealTime = false
+            input.marksOutputTrackAsEnabled = sounds.isEmpty
+            input.languageCode = try await track.load(.languageCode)
+            input.extendedLanguageTag = try await track.load(.extendedLanguageTag)
+            writer.add(input)
+            sounds.append((reader, output, input))
         }
+        if sounds.count > 1 { // they're versions of the same thing, so players should offer a choice
+            let group = AVAssetWriterInputGroup(inputs: sounds.map(\.input), defaultInput: sounds[0].input)
+            if writer.canAdd(group) { writer.add(group) }
+        }
+        for sound in sounds { guard sound.reader.startReading() else { throw sound.reader.error ?? Trouble.unreadable } }
         guard writer.startWriting() else { throw writer.error ?? Trouble.wentWrong("Couldn't start.") }
         writer.startSession(atSourceTime: .zero)
 
@@ -225,11 +241,13 @@ final class Shrinker: @unchecked Sendable {
             }
             return nil
         }
-        if let sound, let soundOutput {
-            await feed(sound) { [self] in stopped ? nil : soundOutput.copyNextSampleBuffer() }
+        await withTaskGroup(of: Void.self) { group in // all at once, because the writer mixes them together
+            for sound in sounds {
+                group.addTask { [self] in await feed(sound.input) { [self] in stopped ? nil : sound.output.copyNextSampleBuffer() } }
+            }
         }
         await pictures
-        _ = try await finish(writer, readers + [soundReader].compactMap { $0 }) { !broken }
+        _ = try await finish(writer, readers + sounds.map(\.reader)) { !broken }
         if broken { throw Trouble.wentWrong("A piece couldn't be read.") }
     }
 
