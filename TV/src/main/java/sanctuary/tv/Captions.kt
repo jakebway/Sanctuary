@@ -12,8 +12,10 @@ import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -85,7 +87,9 @@ private class Choice(c: Context, label: String, note: String?, on: Boolean, valu
  */
 class Captions(private val main: Main, private val item: Item, private val panel: Panel, private val tell: (String) -> Unit,
                private val changed: (Boolean) -> Unit, private val style: (Float, Boolean) -> Unit) {
-    private class Cue(val start: Double, val end: Double, val text: Spanned)
+    private class Cue(val start: Double, val end: Double, private val words: String) {
+        val text: Spanned by lazy { Html.fromHtml(words, Html.FROM_HTML_MODE_LEGACY) }
+    }
     private data class Kept(val key: String, val name: String, val lang: String, val source: String, val sure: Boolean?)
     private data class Online(val id: String, val lang: String, val release: String, val exact: Boolean)
 
@@ -120,7 +124,7 @@ class Captions(private val main: Main, private val item: Item, private val panel
 
     private fun parse(text: String) = Regex("^(\\d+):(\\d+):([\\d.]+) --> (\\d+):(\\d+):([\\d.]+)\\n((?:.+\\n?)+)", RegexOption.MULTILINE).findAll(text.replace("\r", "")).map { m ->
         val (a, b, c, d, e, f, words) = m.destructured
-        Cue(a.toInt() * 3600 + b.toInt() * 60 + c.toDouble(), d.toInt() * 3600 + e.toInt() * 60 + f.toDouble(), Html.fromHtml(words.trim().replace("\n", "<br>"), Html.FROM_HTML_MODE_LEGACY))
+        Cue(a.toInt() * 3600 + b.toInt() * 60 + c.toDouble(), d.toInt() * 3600 + e.toInt() * 60 + f.toDouble(), words.trim().replace("\n", "<br>"))
     }.toList()
 
     // ---- Choices, kept on the iPhone
@@ -170,6 +174,7 @@ class Captions(private val main: Main, private val item: Item, private val panel
         job {
             choices = try { JSONObject(Phone.ask("/api/choices")) } catch (_: Trouble) { JSONObject() }
             restyle()
+            withContext(Dispatchers.Default) { long } // takes a slow TV a while too
             list = try { fetchList() } catch (_: Trouble) { emptyList() }
             if (panel.open) menu(true)
             val before = choices.optString("caption-${item.id}")
@@ -200,7 +205,10 @@ class Captions(private val main: Main, private val item: Item, private val panel
 
     private suspend fun load(c: Kept) {
         val text = try { Phone.ask("/captions/${item.id}/${c.key}", patience = 180000) } catch (e: Trouble) { if (chosen?.key == c.key) { chosen = null; changed(false) }; throw e }
-        if (chosen?.key == c.key) { cues = parse(text); last = null }
+        if (chosen?.key == c.key) {
+            val all = withContext(Dispatchers.Default) { parse(text) } // a whole film's worth takes a slow TV a while
+            if (chosen?.key == c.key) { cues = all; last = null }
+        }
     }
 
     /** Has the iPhone match captions to the voices. Returns whether that worked, or null if it wasn't needed or possible. */

@@ -1,16 +1,15 @@
 package sanctuary.tv
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.PixelCopy
 import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
@@ -45,7 +44,6 @@ import androidx.media3.extractor.SeekPoint
 import androidx.media3.extractor.mkv.MatroskaExtractor
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 
 /**
  * Plays videos and songs. The remote works like this: with the controls hidden, left and right jump, and anything else
@@ -58,22 +56,15 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
     private var player: ExoPlayer? = null
     private var reservoir: Reservoir? = null
     private var light = false         // playing the lighter version?
-    private var pictured = false
     private var tries = 0
     private var failed = false
     private var over = false
     private var shape = 0f
+    private var began = 0L
 
     private val surface = SurfaceView(main)
-    private val stage = object : FrameLayout(main) {
-        override fun onMeasure(w: Int, h: Int) {
-            super.onMeasure(w, h)
-            if (shape <= 0) return
-            val wide = measuredWidth; val high = measuredHeight
-            val fits = if (wide / high.toFloat() > shape) (high * shape).toInt() to high else wide to (wide / shape).toInt()
-            surface.measure(MeasureSpec.makeMeasureSpec(fits.first, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(fits.second, MeasureSpec.EXACTLY))
-        }
-    }
+    private val curtain = View(main).apply { setBackgroundColor(Color.BLACK) } // until there's a picture, in the right shape
+    private val stage = FrameLayout(main)
     private val words = main.text("", 25).apply { gravity = Gravity.CENTER; setShadowLayer(5 * density, 0f, 1.5f * density, Color.BLACK) }
     private val wheel = ProgressBar(main).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.WHITE) }
     private val message = main.text("", 18).apply { gravity = Gravity.CENTER; maxWidth = 520.dp; setShadowLayer(6f, 0f, 1f, Color.BLACK) }
@@ -101,6 +92,7 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
         if (music) {
             addView(ImageView(main).apply { setImageResource(R.drawable.icon); rounded(28) }, FrameLayout.LayoutParams(200.dp, 200.dp, Gravity.CENTER).apply { bottomMargin = 60.dp })
         } else addView(surface, FrameLayout.LayoutParams(FILL, FILL, Gravity.CENTER))
+        addView(curtain, FrameLayout.LayoutParams(FILL, FILL))
         addView(controls, FrameLayout.LayoutParams(FILL, FILL))
         addView(words, FrameLayout.LayoutParams(FILL, WRAP, Gravity.BOTTOM).apply { setMargins(64.dp, 0, 64.dp, 30.dp) })
         addView(busy, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
@@ -110,7 +102,6 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
     override fun opened() {
         main.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         light = item.small > 0 && Phone.playsLighter
-        pictured = item.art
         start(from)
         if (!music) captions.open()
         play.requestFocus()
@@ -125,6 +116,7 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
         hand.removeCallbacksAndMessages(null)
         captions.close()
         stop()
+        Diary.clear()
         main.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
@@ -133,12 +125,14 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
     private fun start(at: Double) {
         stop()
         failed = false
+        began = SystemClock.elapsedRealtime()
+        Diary.note("Opening ${item.ext}, ${size(if (light) item.small else item.size)}${if (light) ", lighter" else ""}, from ${at.toInt()} s")
         loading(true)
         val path = "/media/${item.id}" + if (light) "?v=small" else ""
         val water = try { Reservoir(path, if (light) item.small else item.size, main.cacheDir) } catch (_: Exception) { return stopped("This TV is out of storage space. Remove an app you don't use, then try again.") }
         reservoir = water
         // What's ahead is mostly kept on the TV's storage, so only a little has to be in its small memory.
-        val memory = (Runtime.getRuntime().maxMemory() / 4).coerceIn(16L shl 20, 64L shl 20).toInt()
+        val memory = (Runtime.getRuntime().maxMemory() / 4).coerceIn(12L shl 20, 32L shl 20).toInt()
         val load = DefaultLoadControl.Builder().setBufferDurationsMs(20000, 50000, 1000, 12000).setTargetBufferBytes(memory).setPrioritizeTimeOverSizeThresholds(false).build()
         val p = ExoPlayer.Builder(main, DefaultRenderersFactory(main).setEnableDecoderFallback(true)).setLoadControl(load).build()
         player = p
@@ -176,23 +170,42 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
             wake()
         }
         override fun onVideoSizeChanged(s: VideoSize) {
-            if (s.width == 0 || s.height == 0) return
-            shape = s.width * s.pixelWidthHeightRatio / s.height
-            stage.requestLayout()
+            if (s.width > 0 && s.height > 0) fit(s.width * s.pixelWidthHeightRatio / s.height)
+        }
+        override fun onRenderedFirstFrame() {
+            Diary.note("Picture after ${SystemClock.elapsedRealtime() - began} ms")
+            curtain.visibility = View.GONE
         }
         override fun onTracksChanged(t: Tracks) {
             if (t.isEmpty) return
+            for (g in t.groups) for (i in 0 until g.length) if (g.isTrackSelected(i)) g.getTrackFormat(i).let { f ->
+                Diary.note("${f.sampleMimeType} ${f.codecs ?: ""} " + if (f.width > 0) "${f.width}x${f.height} ${f.frameRate} fps" else "${f.channelCount} channels")
+                if (f.width > 0 && f.height > 0) { // known before the first picture, so the screen is ready for it
+                    val sideways = f.rotationDegrees == 90 || f.rotationDegrees == 270
+                    fit(if (sideways) f.height / (f.width * f.pixelWidthHeightRatio) else f.width * f.pixelWidthHeightRatio / f.height)
+                }
+            }
             val silent = t.containsType(C.TRACK_TYPE_AUDIO) && !t.isTypeSupported(C.TRACK_TYPE_AUDIO)
             if (!music && !t.isTypeSupported(C.TRACK_TYPE_VIDEO)) return fallBack("This TV can't play this video.")
             if (silent) { if (music) stopped("This TV can't play that song.") else said("This TV can't play this video's sound.") }
         }
         override fun onPlayerError(e: PlaybackException) {
+            Diary.note("Player: ${e.errorCodeName}, ${generateSequence<Throwable>(e) { it.cause }.last()}")
             val known = generateSequence<Throwable>(e) { it.cause }.filterIsInstance<Trouble>().firstOrNull()
             if (known != null) return if (known.status == 401) hand.run { post { main.signedOut() }; Unit } else stopped(known.message!!)
             val at = (player?.currentPosition ?: 0) / 1000.0
             if (at > 1 && tries++ < 3) return start(at + tries - 1) // one bad spot. Go on just after it.
             fallBack(if (music) "This TV can't play that song." else "This video wouldn't play on this TV.")
         }
+    }
+
+    /** Makes the picture as big as fits. */
+    private fun fit(s: Float) {
+        if (s <= 0 || s == shape) return
+        shape = s
+        val wide = stage.width.takeIf { it > 0 } ?: main.resources.displayMetrics.widthPixels
+        val high = stage.height.takeIf { it > 0 } ?: main.resources.displayMetrics.heightPixels
+        surface.layoutParams = if (wide / high.toFloat() > s) FrameLayout.LayoutParams(Math.round(high * s), high, Gravity.CENTER) else FrameLayout.LayoutParams(wide, Math.round(wide / s), Gravity.CENTER)
     }
 
     private fun fallBack(why: String) {
@@ -251,7 +264,7 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
         }
     }
     private val rarely = object : Runnable {
-        override fun run() { hand.postDelayed(this, 10000); if (player?.isPlaying == true) { remember(); takePicture() } }
+        override fun run() { hand.postDelayed(this, 10000); if (player?.isPlaying == true) remember() }
     }
 
     private fun length() { bar.length = player?.duration?.takeIf { it > 0 } ?: 0 }
@@ -272,25 +285,6 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
         val duration = p.duration / 1000.0
         if (music || p.duration <= 0 || at <= 0) return
         main.scope.launch { try { Phone.ask("/api/position/$id", json = JSONObject().put("at", at).put("duration", duration)) } catch (_: Trouble) {} }
-    }
-
-    /** iPhones can't look inside MKV files, so their covers come from here: a frame of the video while it plays. */
-    private fun takePicture() {
-        val p = player ?: return
-        if (music || pictured || shape <= 0 || p.currentPosition < minOf(60000, p.duration / 10)) return
-        val frame = Bitmap.createBitmap(640, (640 / shape).toInt().coerceIn(100, 1200), Bitmap.Config.ARGB_8888)
-        runCatching {
-            PixelCopy.request(surface, frame, { result ->
-                if (result != PixelCopy.SUCCESS || over || pictured) return@request
-                var bright = 0L
-                var count = 0
-                for (y in 0 until frame.height step 12) for (x in 0 until 640 step 12) { val c = frame.getPixel(x, y); bright += Color.red(c) + Color.green(c) + Color.blue(c); count++ }
-                if (bright / count < 120) return@request // too dark, try again later
-                pictured = true
-                val data = ByteArrayOutputStream().also { frame.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
-                main.scope.launch { try { Phone.ask("/api/art/${item.id}", body = data) } catch (_: Trouble) {} }
-            }, hand)
-        }
     }
 
     // ---- Controls

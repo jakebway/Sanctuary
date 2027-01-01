@@ -11,7 +11,11 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.14.3 }
-      - run: set -o pipefail; cd TV && sed -i 's@> BuildConfig.VERSION_CODE@>= BuildConfig.VERSION_CODE@' src/main/java/sanctuary/tv/Updater.kt && GITHUB_RUN_NUMBER=1 gradle --console=plain assembleRelease 2>&1 | tee ../gradle.log
+      - run: |
+          set -o pipefail; cd TV; export GITHUB_RUN_NUMBER=1
+          R=src/main/java/sanctuary/tv/Reservoir.kt; cp $R /tmp/new.kt; cp ../lab/Reservoir.old $R
+          gradle --console=plain assembleRelease 2>&1 | tee ../gradle.log; cp build/outputs/apk/release/*.apk ../old.apk
+          cp /tmp/new.kt $R; gradle --console=plain assembleRelease 2>&1 | tee ../gradle.log; cp build/outputs/apk/release/*.apk ../new.apk
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -21,23 +25,22 @@ jobs:
       - run: |
           (cd Engine && go build -o ../sanctuary-dev ./cmd/dev)
           mkdir -p library/Shows; cd library
-          V="-f lavfi -i testsrc2=s=1280x720:r=24 -f lavfi -i sine=f=300"
-          printf '1\n00:00:01,000 --> 00:03:00,000\nThe <i>first</i> line\nand a second & third\n' > "The Matrix (1999).en.srt"
-          ffmpeg -v error $V -t 200 -c:v libx264 -preset ultrafast -b:v 3M -c:a ac3 "The Matrix (1999).mkv"
-          ffmpeg -v error $V -t 200 -c:v libx264 -preset ultrafast -b:v 3M -c:a aac -live 1 "nocues.mkv"
-          ffmpeg -v error $V -t 60 -c:v libx265 -preset ultrafast -tag:v hvc1 -c:a aac "lighter.mp4"
-          ffmpeg -v error $V -t 60 -c:v libx264 -preset ultrafast -c:a aac wide.mp4
-          for i in 1 2 3 4 5 6; do cp wide.mp4 "Shows/Harbor Lights S01E0$i.mp4"; done; mv wide.mp4 "Summer at the lake.mp4"
-          ffmpeg -v error -f lavfi -i sine=f=440 -t 60 song.mp3; cp song.mp3 "Night drive.mp3"
+          V="-f lavfi -i testsrc2=s=1920x804:r=24 -f lavfi -i sine=f=300"
+          python3 -c "
+          t=lambda s:'%02d:%02d:%02d,000'%(s//3600,s//60%60,s%60)
+          for i in range(1800): print(i+1,t(i*3)+' --> '+t(i*3+2),'Line %d, <i>quietly</i>'%i,'',sep='\\n')" > "filmmkv.en.srt"
+          ffmpeg -v error $V -t 600 -c:v libx264 -preset ultrafast -g 120 -b:v 4M -maxrate 5M -bufsize 5M -c:a aac "filmmkv.mkv"
+          ffmpeg -v error -i filmmkv.mkv -c copy -movflags +faststart filmmp.mp4
+          ffmpeg -v error -f lavfi -i testsrc2=s=1280x720:r=24 -t 60 -c:v libx264 -preset ultrafast -b:v 3M a.mp4; ffmpeg -v error -display_rotation 90 -i a.mp4 -c copy vertical.mp4; rm a.mp4; ls -l
           cd ..; (nohup ./sanctuary-dev library testing123 > server.log 2>&1 &); sleep 2
           curl -s -c jar localhost:8765/api/login -d '{"password":"testing123"}'
-          n=0; for id in $(curl -s -b jar localhost:8765/api/library | python3 -c "import json,sys;[print(i['id']) for i in json.load(sys.stdin)['items'] if i['kind']=='video' and i['title']!='Nocues']"); do n=$((n+1))
-            ffmpeg -v error -y -f lavfi -i "gradients=s=1280x720:seed=$n:c0=0x26415e:c1=0xd98e5a:c2=0x6b3a5b:n=3" -frames:v 1 a.jpg; curl -s -b jar --data-binary @a.jpg localhost:8765/api/art/$id; done
+          for id in $(curl -s -b jar localhost:8765/api/library | python3 -c "import json,sys;[print(i['id']) for i in json.load(sys.stdin)['items'] if 'film' in i['title']]"); do
+            curl -s -b jar localhost:8765/api/position/$id -d '{"at":240,"duration":600}'; done
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 28, target: android-tv, arch: x86, profile: tv_1080p, disable-animations: false, emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim, script: bash lab/run.sh > lab.log 2>&1 }
+        with: { api-level: 28, target: android-tv, arch: x86, profile: tv_1080p, ram-size: 1536M, cores: 2, disable-animations: false, emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim, script: bash lab/run.sh > lab.log 2>&1 }
       - if: always()
         run: |
           mkdir -p out; cp lab.log server.log out/; grep -E "^e:|error|FAILED|What went|> " gradle.log > out/gradle.txt || true; tail -40 gradle.log >> out/gradle.txt
-          cp TV/build/outputs/apk/release/*.apk out/ || true
+          
           cd out; git init -q -b tv-lab-out; git config user.name lab; git config user.email lab@localhost; git add -A; git commit -qm out
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tv-lab-out

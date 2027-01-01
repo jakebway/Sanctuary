@@ -156,7 +156,7 @@ class HomeScreen(main: Main) : Screen(main) {
         offWords.text = if (online) "Open Sanctuary on your iPhone and turn it on. Your library shows up here by itself." else "Connect it to the internet in the TV's settings. Your library shows up here by itself."
         if (off.visibility == View.VISIBLE) return
         off.visibility = View.VISIBLE
-        if (!search.hasFocus() || !loaded) again.requestFocus()
+        if (search.text.isEmpty()) again.requestFocus()
         shelves.visibility = View.GONE
     }
 
