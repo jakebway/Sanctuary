@@ -19,7 +19,7 @@ void SanctuarySetEar(SanctuaryEar ear);
 void SanctuaryHear(int32_t job, int16_t *samples, int32_t count);
 
 // Plays what Apple's player can't open. See Engine/reel/reel.h, which has the same two structs.
-char *SanctuaryReelOpen(char *path, int av1);
+char *SanctuaryReelOpen(char *path, int av1, int hdr);
 void SanctuaryReelClose(void);
 typedef struct {
 	int32_t width, height, deep; // deep: 10 bits (P010), otherwise NV12

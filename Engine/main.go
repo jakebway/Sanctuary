@@ -138,12 +138,12 @@ func site(config *C.char) *media.Server {
 	return offline
 }
 
-// SanctuaryReelOpen gets a file ready that Apple's player can't open itself. av1 is 1 if this iPhone plays AV1. The
-// answer is {"url": "..."} for the player, or {"error": "..."}. It can take a while for files without an index.
+// SanctuaryReelOpen gets a file ready that Apple's player can't open itself. av1 is 1 if this iPhone plays AV1, hdr is 1
+// if its screen shows HDR. The answer is {"url": "..."} for the player, or {"error": "..."}. It can take a while for files without an index.
 //
 //export SanctuaryReelOpen
-func SanctuaryReelOpen(path *C.char, av1 C.int) *C.char {
-	url, err := reel.Open(C.GoString(path), av1 != 0)
+func SanctuaryReelOpen(path *C.char, av1, hdr C.int) *C.char {
+	url, err := reel.Open(C.GoString(path), av1 != 0, hdr != 0)
 	if err != nil {
 		return text(map[string]string{"error": err.Error()})
 	}
