@@ -52,7 +52,14 @@ class HomeScreen(main: Main) : Screen(main) {
     private val update = Pill(main, "Update") { install() }.apply { visibility = View.GONE }
     private val adapter = Shelves()
     private val shelves = RecyclerView(main).apply {
-        layoutManager = GridLayoutManager(main, ACROSS).apply {
+        layoutManager = object : GridLayoutManager(main, ACROSS) {
+            // Scrolling up to a row also shows the title above it.
+            override fun requestChildRectangleOnScreen(parent: RecyclerView, child: View, rect: Rect, now: Boolean, visible: Boolean): Boolean {
+                rect.top -= 62.dp
+                rect.bottom += 10.dp
+                return super.requestChildRectangleOnScreen(parent, child, rect, now, visible)
+            }
+        }.apply {
             spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                 override fun getSpanSize(p: Int) = if (this@HomeScreen.adapter.currentList.getOrNull(p) is Part.Tile) 1 else ACROSS
             }

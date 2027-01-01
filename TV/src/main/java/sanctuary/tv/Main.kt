@@ -21,7 +21,9 @@ abstract class Screen(val main: Main) {
     open fun back() = false
     open fun key(event: KeyEvent) = false
     /** Another screen went away and this one is on top again. */
-    open fun returned() { if (selected?.isAttachedToWindow != true || selected?.requestFocus() != true) view.requestFocus() }
+    open fun returned() {}
+    /** Selects what was selected before something covered this screen. */
+    fun reselect() { if (selected?.isAttachedToWindow != true || selected?.requestFocus() != true) view.requestFocus() }
 
     fun cover(on: Boolean) {
         if (on) selected = view.findFocus()
@@ -33,6 +35,7 @@ class Main : Activity() {
     val scope: CoroutineScope = MainScope()
     private lateinit var root: FrameLayout
     private val screens = ArrayList<Screen>()
+    private var backDown = false
     lateinit var home: HomeScreen
         private set
 
@@ -67,6 +70,7 @@ class Main : Activity() {
         if (!screens.remove(screen)) return
         val below = screens.lastOrNull()
         below?.cover(false)
+        below?.reselect()
         if (tell) below?.returned()
         root.removeView(screen.view)
         screen.closed()
@@ -75,7 +79,10 @@ class Main : Activity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val top = screens.lastOrNull() ?: return super.dispatchKeyEvent(event)
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+            // The keyboard takes the press to close itself, but may leave the release for the app.
+            val pressed = backDown
+            backDown = event.action == KeyEvent.ACTION_DOWN
+            if (event.action == KeyEvent.ACTION_UP && pressed && !event.isCanceled) {
                 if (!top.back()) if (screens.size > 1) close(top) else finish()
             }
             return true

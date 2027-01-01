@@ -86,6 +86,7 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
     private val cc = Round(main, Icons.captions, "Captions") { openMenu() }
     private val music = !item.video
     private val controls = FrameLayout(main).apply {
+        clipChildren = false
         background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xE0000000.toInt(), 0x70000000, 0, 0x20000000, 0xA0000000.toInt()))
         addView(title, FrameLayout.LayoutParams(FILL, WRAP, Gravity.TOP).apply { setMargins(48.dp, 30.dp, 48.dp, 0) })
         val buttons = if (music) main.row(Round(main, Icons.previous, "Previous song") { skip(-1) }, play, Round(main, Icons.next, "Next song") { skip(1) }, time.sized(0, WRAP, 1f), gap = 10)
