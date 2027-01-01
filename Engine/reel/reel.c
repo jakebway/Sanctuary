@@ -583,6 +583,8 @@ static int pressPicture(Lane *l, double start, double end, int last) {
 	if (e < 0) return e;
 	if (l->pressError) return l->pressError;
 	int64_t frame = llrint(90000 / l->fps), edge = llrint((end + SHIFT) * 90000);
+	if (l->decoded && l->filtered->pts != AV_NOPTS_VALUE) // the last one stays until the next piece's first
+		edge = llrint((l->filtered->pts * av_q2d(av_buffersink_get_time_base(l->graphOut)) - l->zero + SHIFT) * 90000);
 	for (int i = 0; i < l->queued; i++) {
 		AVPacket *p = l->queue[i];
 		p->duration = i + 1 < l->queued ? l->queue[i + 1]->pts - p->pts : last ? frame : FFMAX(edge - p->pts, 1);
