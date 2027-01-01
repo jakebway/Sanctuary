@@ -50,7 +50,7 @@ class HomeScreen(main: Main) : Screen(main) {
     private val again = Pill(main, "Check again", primary = true) { refresh() }
     /** Takes the place of the shelves while the server is off. */
     private val off = main.column(ImageView(main).apply { setImageResource(R.drawable.icon); rounded(20) }.sized(92.dp, 92.dp), offTitle, offWords.sized(520.dp), again, gap = 18).apply {
-        gravity = Gravity.CENTER; visibility = View.GONE
+        gravity = Gravity.CENTER; pad(0, 20); visibility = View.GONE
     }
     private val update = Pill(main, "Update") { install() }.apply { visibility = View.GONE }
     private val adapter = Shelves()

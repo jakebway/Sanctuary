@@ -101,8 +101,8 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
         if (music) {
             addView(ImageView(main).apply { setImageResource(R.drawable.icon); rounded(28) }, FrameLayout.LayoutParams(200.dp, 200.dp, Gravity.CENTER).apply { bottomMargin = 60.dp })
         } else addView(surface, FrameLayout.LayoutParams(FILL, FILL, Gravity.CENTER))
-        addView(words, FrameLayout.LayoutParams(FILL, WRAP, Gravity.BOTTOM).apply { setMargins(64.dp, 0, 64.dp, 30.dp) })
         addView(controls, FrameLayout.LayoutParams(FILL, FILL))
+        addView(words, FrameLayout.LayoutParams(FILL, WRAP, Gravity.BOTTOM).apply { setMargins(64.dp, 0, 64.dp, 30.dp) })
         addView(busy, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
         addView(panel, FrameLayout.LayoutParams(380.dp, WRAP, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 40.dp, 48.dp, 124.dp) })
     }

@@ -11,7 +11,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.14.3 }
-      - run: set -o pipefail; cd TV && gradle --console=plain assembleRelease 2>&1 | tee ../gradle.log
+      - run: set -o pipefail; cd TV && GITHUB_RUN_NUMBER=0 gradle --console=plain assembleRelease 2>&1 | tee ../gradle.log
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm

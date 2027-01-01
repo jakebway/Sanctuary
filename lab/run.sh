@@ -16,19 +16,8 @@ curl -s localhost:9000$P --data-urlencode "address=$A" --data-urlencode password
 sleep 6; shot 02-home
 k DPAD_DOWN; shot 03-strip; k DPAD_RIGHT DPAD_RIGHT; shot 04-right
 k DPAD_DOWN DPAD_DOWN; shot 05-down; k DPAD_CENTER; sleep 2; shot 06-details
-k DPAD_CENTER; sleep 6; k DPAD_UP DPAD_DOWN DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT; shot 11-buttons
-k BACK BACK; sleep 2; shot 15-back
-find(){ adb shell am force-stop sanctuary.tv; adb shell am start -W -n sanctuary.tv/.Main >/dev/null; sleep 4; k DPAD_UP; adb shell input text "$1"; sleep 2; }
-find matrix; k DPAD_DOWN; for i in 1 2 3 4 5 6 7 8 9 10; do k DPAD_RIGHT; done; shot 16-kb; k DPAD_CENTER; sleep 1; shot 17-searched
-adb shell ime list -s; for i in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable $i; done
-play(){ find "$1"; k DPAD_DOWN; k DPAD_CENTER; sleep 1; shot $2-details; k DPAD_CENTER; sleep 7; shot $2-a; }
-play matrix 20; k MENU; sleep 2; shot 21-menu; k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 4; shot 22-chosen; for i in 1 2; do k DPAD_DOWN; done; shot 23-look; k DPAD_RIGHT DPAD_RIGHT; shot 24-size; k BACK; shot 25-shown; sleep 4; shot 26-words
-k MEDIA_PLAY_PAUSE; shot 27-paused; k MEDIA_PLAY_PAUSE
-pkill -f sanctuary-dev; sleep 12; shot 28-serveroff; k DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT; sleep 4; shot 29-off-jump; (nohup ./sanctuary-dev library testing123 >/dev/null 2>&1 &); sleep 8; shot 29-on
-play nocues 30; k DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT; sleep 6; shot 31-jumped
-play lighter 40; sleep 5; shot 41
-find song; k DPAD_DOWN DPAD_CENTER; sleep 5; shot 51
-play matrix 60; k MENU; sleep 1; for i in 1 2 3 4; do k DPAD_DOWN; done; k DPAD_CENTER; sleep 9; shot 61-online; k DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 6; shot 62-attached; k DPAD_UP DPAD_UP DPAD_CENTER; sleep 5; shot 63-title
-pkill -f sanctuary-dev; adb shell am force-stop sanctuary.tv; adb shell am start -W -n sanctuary.tv/.Main; sleep 6; shot 70-off; k DPAD_CENTER; (nohup ./sanctuary-dev library testing123 >/dev/null 2>&1 &); sleep 9; shot 71-on; pkill -f sanctuary-dev; k DPAD_CENTER; sleep 9; k BACK BACK; sleep 3; shot 72-off-again
-k DPAD_UP DPAD_RIGHT DPAD_CENTER; sleep 2; for i in 1; do adb shell input text 10.0.2.2; done; k DPAD_DOWN; adb shell input text wrong; k DPAD_DOWN DPAD_CENTER; sleep 4; shot 80-typed
-adb logcat -d > $O/log.txt; grep -E "AndroidRuntime|Process: sanctuary|Opening|sanctuary.*Exception" $O/log.txt | head -40
+for i in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable $i; done
+k DPAD_CENTER; sleep 20; pkill -f sanctuary-dev; k BACK BACK; sleep 4; shot 72-off-again; (nohup ./sanctuary-dev library testing123 >/dev/null 2>&1 &); sleep 10; shot 73-on-again
+adb shell am force-stop sanctuary.tv; adb shell am start -W -n sanctuary.tv/.Main; sleep 7; shot 90-update; k DPAD_UP DPAD_RIGHT; shot 91; k DPAD_CENTER; sleep 9; shot 92-install
+adb shell am force-stop sanctuary.tv; adb shell am start -W -n sanctuary.tv/.Main; sleep 6; k DPAD_UP DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; sleep 2; shot 79; k MOVE_END; for i in $(seq 30); do adb shell input keyevent DEL; done; adb shell input text http://10.0.2.2:8765; k DPAD_DOWN; adb shell input text wrong; k DPAD_DOWN DPAD_CENTER; sleep 4; shot 80-wrong; k DPAD_UP MOVE_END DEL DEL DEL DEL DEL; adb shell input text testing123; k DPAD_DOWN DPAD_CENTER; sleep 5; shot 81-in
+adb logcat -d > $O/log.txt
