@@ -65,6 +65,7 @@ func look(path string, av1 bool) (*film, error) {
 		f.sounds = append(f.sounds, &track{name: fmt.Sprintf("a%d", i), stream: int(s.index), copied: s.copied != 0, codec: C.GoString(&s.codec[0]),
 			language: C.GoString(&s.language[0]), title: C.GoString(&s.title[0]), channels: int(s.channels), chosen: s.chosen != 0})
 	}
+	f.ctx, f.stop = context.WithCancel(context.Background())
 	var marks []float64
 	if info.marks > 0 {
 		for _, m := range unsafe.Slice(info.mark, int(info.marks)) {
@@ -76,6 +77,7 @@ func look(path string, av1 bool) (*film, error) {
 }
 
 func (f *film) free() {
+	f.stop()
 	for _, t := range append([]*track{f.picture}, f.sounds...) {
 		if t != nil {
 			t.mu.Lock()
@@ -144,11 +146,14 @@ func (f *film) cutOnce(ctx context.Context, t *track, n int, use func(head, piec
 		defer once.Done()
 		atomic.StoreInt32((*int32)(unsafe.Pointer(stop)), 1)
 	})
-	last := C.int(0)
-	if n == len(f.starts)-1 {
-		last = 1
+	start, end, last := f.starts[0], f.starts[0]+0.2, C.int(0)
+	if n != justHead {
+		start, end = f.starts[n], f.end(n)
+		if n == len(f.starts)-1 {
+			last = 1
+		}
 	}
-	e := C.laneCut(lane, C.double(f.starts[n]), C.double(f.end(n)), last, stop)
+	e := C.laneCut(lane, C.double(start), C.double(end), last, stop)
 	if !done() {
 		once.Wait()
 	}
@@ -161,4 +166,3 @@ func (f *film) cutOnce(ctx context.Context, t *track, n int, use func(head, piec
 	use(unsafe.Slice((*byte)(head), int(headSize)), unsafe.Slice((*byte)(piece), int(pieceSize)))
 	return nil
 }
-

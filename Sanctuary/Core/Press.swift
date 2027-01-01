@@ -81,6 +81,9 @@ final class Press {
         set(kVTCompressionPropertyKey_ColorPrimaries, colors[0].1)
         set(kVTCompressionPropertyKey_TransferFunction, colors[1].1)
         set(kVTCompressionPropertyKey_YCbCrMatrix, colors[2].1)
+        #if targetEnvironment(simulator)
+        set(kVTCompressionPropertyKey_RealTime, kCFBooleanTrue) // no video chip there, so quality comes second
+        #endif
         guard VTCompressionSessionPrepareToEncodeFrames(session) == noErr else { return nil }
     }
 
@@ -102,7 +105,7 @@ final class Press {
             CVPixelBufferUnlockBaseAddress(picture, [])
             for (key, value) in colors { CVBufferSetAttachment(picture, key, value, .shouldPropagate) }
 
-            room.wait()
+            _ = room.wait(timeout: .now() + 2)
             let code = VTCompressionSessionEncodeFrame(session, imageBuffer: picture, presentationTimeStamp: CMTime(value: time, timescale: 90000), duration: .invalid,
                                                        frameProperties: fresh ? [kVTEncodeFrameOptionKey_ForceKeyFrame: true] as CFDictionary : nil,
                                                        infoFlagsOut: nil) { [weak self] status, _, frame in
