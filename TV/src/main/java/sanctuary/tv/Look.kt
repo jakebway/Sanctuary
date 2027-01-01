@@ -193,13 +193,16 @@ fun Context.field(hint: String, secret: Boolean = false, action: Int, done: (() 
     background = box(CARD, 12, LINE)
     backgroundTintList = null as ColorStateList?
     setOnFocusChangeListener { _, on -> background = if (on) box(RAISED, 12, GOLD, 2) else box(CARD, 12, LINE) }
-    setOnKeyListener { v, code, event -> // up and down leave the box, instead of moving around in its one line
-        val way = when (code) { android.view.KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP; android.view.KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN; else -> 0 }
-        if (way != 0 && event.action == android.view.KeyEvent.ACTION_DOWN) v.focusSearch(way)?.takeIf { it !== v }?.requestFocus(way)
-        way != 0
+    setOnKeyListener { _, code, event -> // up and down leave the box, instead of moving around in its one line
+        val by = when (code) { android.view.KeyEvent.KEYCODE_DPAD_UP -> -1; android.view.KeyEvent.KEYCODE_DPAD_DOWN -> 1; else -> 0 }
+        if (by != 0 && event.action == android.view.KeyEvent.ACTION_DOWN) neighbour(by)?.requestFocus()
+        by != 0
     }
     setOnEditorActionListener { _, _, event -> if (done != null && (event == null || event.action == android.view.KeyEvent.ACTION_DOWN)) { done(); true } else false }
 }
+
+/** What comes before (-1) or after (1) this on the screen. */
+fun View.neighbour(by: Int): View? = rootView.getFocusables(View.FOCUS_FORWARD).let { all -> all.getOrNull(all.indexOf(this) + by) }
 
 /** The colours a video without a cover gets. The same ones as on the website. */
 fun colours(item: Item): GradientDrawable {

@@ -7,8 +7,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.plus
 import java.io.File
 
 /** Something that fills the TV. Screens lie on top of each other, and Back takes the top one away. */
@@ -32,7 +34,7 @@ abstract class Screen(val main: Main) {
 }
 
 class Main : Activity() {
-    val scope: CoroutineScope = MainScope()
+    val scope: CoroutineScope = MainScope() + CoroutineExceptionHandler { _, e -> Diary.note("Skipped: $e", false) } // one failed extra shouldn't end the movie
     private lateinit var root: FrameLayout
     private val screens = ArrayList<Screen>()
     private var backDown = false
@@ -41,6 +43,8 @@ class Main : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        System.setProperty("http.maxConnections", "8") // keep them open, since each new one takes a few trips to the phone
+        Diary.begin(this)
         density = resources.displayMetrics.density
         Fonts.begin(this)
         Phone.begin(this)
@@ -49,6 +53,7 @@ class Main : Activity() {
         root = FrameLayout(this)
         setContentView(root)
         start()
+        Diary.accident?.let { open(AccidentScreen(this, it)) }
     }
 
     fun start() {

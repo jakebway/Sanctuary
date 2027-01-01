@@ -33,6 +33,7 @@ class ConnectScreen(main: Main) : Screen(main) {
 
     override val view: View = FrameLayout(main).apply {
         setBackgroundColor(Color.BLACK)
+        clipChildren = false
         address.setText(Phone.address.removePrefix("https://"))
         val typing = main.column(main.text("Type both from the Sanctuary app on your iPhone. You only do this once.", 17, QUIET), address.sized(FILL), password.sized(FILL), go, message, gap = 14)
         val link = pairing.address
