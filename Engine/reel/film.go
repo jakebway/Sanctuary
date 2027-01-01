@@ -95,6 +95,7 @@ type film struct {
 	length, fps   float64
 	width, height int
 	transfer      int
+	hdr           bool // tell the player about it
 	picture       *track
 	sounds        []*track
 	starts        []float64       // where each piece starts
@@ -177,10 +178,10 @@ func (f *film) index() string {
 		fmt.Fprintf(&b, ",DEFAULT=%s,AUTOSELECT=YES,CHANNELS=\"%d\",URI=\"%s.m3u8\"\n", yes, t.channels, t.name)
 	}
 	fmt.Fprintf(&b, "#EXT-X-STREAM-INF:BANDWIDTH=20000000,RESOLUTION=%dx%d,FRAME-RATE=%.3f", f.width, f.height, f.fps)
-	switch f.transfer { // H.273: 16 is PQ, 18 is HLG
-	case 16:
+	switch { // H.273: 16 is PQ, 18 is HLG
+	case f.hdr && f.transfer == 16:
 		b.WriteString(",VIDEO-RANGE=PQ")
-	case 18:
+	case f.hdr && f.transfer == 18:
 		b.WriteString(",VIDEO-RANGE=HLG")
 	}
 	if len(f.sounds) > 0 {
@@ -192,7 +193,7 @@ func (f *film) index() string {
 
 func (f *film) pieces(t *track) string {
 	var b strings.Builder
-	longest := 1.0
+	longest := 10.0 // at least, since the player is more patient with long pieces
 	for i := range f.starts {
 		longest = math.Max(longest, f.end(i)-f.starts[i])
 	}
@@ -227,19 +228,32 @@ func (f *film) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", map[bool]string{true: "video/mp4", false: "audio/mp4"}[t == f.picture])
+	slow := t == f.picture && !t.copied
+	// The player waits only about two seconds for an answer. So it gets one right away, and the contents when they're made.
+	early := func() {
+		w.WriteHeader(http.StatusOK)
+		http.NewResponseController(w).Flush()
+	}
+	fail := func(err error) {
+		if slow {
+			panic(http.ErrAbortHandler) // too late for an error code, so break off
+		}
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
 	if file == "head.mp4" {
 		f.headMu.Lock()
 		head := f.heads[name]
 		f.headMu.Unlock()
 		if head == nil {
 			var err error
-			if t == f.picture && !t.copied {
+			if slow {
+				early()
 				head, _, err = f.steady(r.Context(), t, justHead)
 			} else {
 				err = f.cut(r.Context(), t, 0, func(h, _ []byte) { head = bytes.Clone(h) })
 			}
 			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
+				fail(err)
 				return
 			}
 			f.headMu.Lock()
@@ -260,7 +274,8 @@ func (f *film) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Length", strconv.Itoa(len(piece)))
 		w.Write(piece)
 	}
-	if t == f.picture && !t.copied {
+	if slow {
+		early()
 		var piece []byte
 		if _, piece, err = f.steady(r.Context(), t, n); err == nil {
 			send(nil, piece)
@@ -269,7 +284,7 @@ func (f *film) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		err = f.cut(r.Context(), t, n, send)
 	}
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		fail(err)
 	}
 }
 
@@ -280,12 +295,14 @@ var (
 	now    *film
 )
 
-// Open gets a file ready and returns the address for the player. av1 says whether this iPhone plays AV1.
-func Open(path string, av1 bool) (string, error) {
+// Open gets a file ready and returns the address for the player. av1 says whether this iPhone plays AV1, and hdr whether
+// to tell the player about HDR: it turns down films that say so when the screen can't show it.
+func Open(path string, av1, hdr bool) (string, error) {
 	f, err := look(path, av1)
 	if err != nil {
 		return "", err
 	}
+	f.hdr = hdr
 	// Only this iPhone can reach 127.0.0.1, and other apps can't guess the address.
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

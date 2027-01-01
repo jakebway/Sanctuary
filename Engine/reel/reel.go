@@ -6,6 +6,7 @@ package reel
 
 /*
 #include <stdlib.h>
+#include <libavutil/error.h>
 #include "reel.h"
 */
 import "C"
@@ -36,6 +37,12 @@ func Pressed(lane, data unsafe.Pointer, size int32, time int64, fresh int32, ext
 func explain(code C.int) error {
 	if code == 0 {
 		return nil
+	}
+	switch code {
+	case C.AVERROR_DECODER_NOT_FOUND:
+		return errors.New("It's made in a way that this iPhone can't play.")
+	case C.AVERROR_INVALIDDATA, C.AVERROR_STREAM_NOT_FOUND:
+		return errors.New("The file seems damaged, or it isn't a video or song.")
 	}
 	var text [200]C.char
 	C.reelExplain(code, &text[0], 200)

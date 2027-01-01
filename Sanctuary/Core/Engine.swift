@@ -106,12 +106,12 @@ enum Engine {
     }
 
     /// The address where Apple's player can play a file that it can't open itself.
-    static func openReel(_ file: URL) async throws -> URL {
+    static func openReel(_ file: URL, hdr: Bool) async throws -> URL {
         struct Answer: Decodable { let url: String?; let error: String? }
         struct Refusal: LocalizedError { let errorDescription: String? }
         let answer: Answer? = await withCheckedContinuation { done in
             DispatchQueue.global(qos: .userInitiated).async {
-                let text = pass(file.path) { SanctuaryReelOpen($0, VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1) ? 1 : 0) }
+                let text = pass(file.path) { SanctuaryReelOpen($0, VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1) ? 1 : 0, hdr ? 1 : 0) }
                 guard let text else { return done.resume(returning: nil) }
                 defer { SanctuaryFree(text) }
                 done.resume(returning: try? JSONDecoder().decode(Answer.self, from: Data(bytes: text, count: strlen(text))))

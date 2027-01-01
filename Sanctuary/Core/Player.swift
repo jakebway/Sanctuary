@@ -20,6 +20,7 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
     private var inPicture = false, saved = Date.distantPast
     private let label = CaptionLabel(), wait = UIActivityIndicatorView(style: .large)
     private var converted = false // this one goes through the Go half
+    private var hdr = false // and says that it's HDR
 
     var lab: AVPlayer? { player }
     var isOpen: Bool { controller != nil }
@@ -68,9 +69,9 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         save()
         self.item = item
         saved = Date()
-        converted = false
+        (converted, hdr) = (false, false)
         label.cues = []
-        let file = item.small > 0 ? Paths.small.appendingPathComponent(item.id + ".mp4") : Paths.media.appendingPathComponent(item.file)
+        let file = Self.file(of: item)
         player?.replaceCurrentItem(with: nil)
         wait.startAnimating()
         Task {
@@ -91,24 +92,32 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         Task { await captions.load(search: true) }
     }
 
+    private static func file(of item: MediaItem) -> URL {
+        item.small > 0 ? Paths.small.appendingPathComponent(item.id + ".mp4") : Paths.media.appendingPathComponent(item.file)
+    }
+
     /// Whether Apple's player can play all of a file by itself. Some MP4s have a picture or sound that it can't.
     private static func opens(_ file: URL) async -> Bool {
         guard ["mp4", "m4v", "mov", "3gp", "mp3", "m4a", "m4b", "aac", "wav", "flac", "aif", "aiff"].contains(file.pathExtension.lowercased()) else { return false }
         guard let tracks = try? await AVURLAsset(url: file).load(.tracks) else { return false }
         for track in tracks where track.mediaType == .video || track.mediaType == .audio {
-            guard (try? await track.load(.isDecodable)) == true else { return false }
+            guard let (fine, formats) = try? await track.load(.isDecodable, .formatDescriptions), fine else { return false }
+            // DTS and TrueHD in an MP4. iPhones stay silent, whatever they say.
+            let silent = ["dtsc", "dtsh", "dtsl", "dtse", "dtsx", "mlpa"].map { $0.utf8.reduce(FourCharCode(0)) { $0 << 8 | FourCharCode($1) } }
+            if formats.contains(where: { silent.contains($0.mediaSubType.rawValue) }) { return false }
         }
         return !tracks.isEmpty
     }
 
-    private func convert(_ item: MediaItem, _ file: URL) async {
+    private func convert(_ item: MediaItem, _ file: URL, hdr: Bool = AVPlayer.eligibleForHDRPlayback) async {
         do {
-            let url = try await Engine.openReel(file)
+            let url = try await Engine.openReel(file, hdr: hdr)
             guard self.item?.id == item.id else {
                 if !converted { Engine.closeReel() } // closed in the meantime
                 return
             }
             converted = true
+            self.hdr = hdr
             await play(item, url)
         } catch {
             guard self.item?.id == item.id else { return }
@@ -164,12 +173,13 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         guard let controller, let player else { return }
         if let video = player.currentItem, video.status == .failed {
             let reason = video.error?.localizedDescription ?? ""
-            // A file that looked fine but isn't gets a second chance.
-            if let item, !converted, let file = (video.asset as? AVURLAsset)?.url, file.isFileURL {
-                converted = true
+            // Another chance: for a file that looked fine but isn't, or without the HDR label.
+            if let item, !converted || hdr {
+                let plain = converted, file = Self.file(of: item)
+                (converted, hdr) = (true, false)
                 player.replaceCurrentItem(with: nil)
                 wait.startAnimating()
-                Task { await convert(item, file) }
+                Task { if plain { await convert(item, file, hdr: false) } else { await convert(item, file) } }
                 return
             }
             close { Presenter.alert("Couldn't play it", reason) }
@@ -204,7 +214,7 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         watches = []
         (self.controller, player, item, captions, clock, ears, ended, inPicture) = (nil, nil, nil, nil, nil, nil, nil, false)
         if converted { Engine.closeReel() }
-        converted = false
+        (converted, hdr) = (false, false)
         // Back to the quiet mode that keeps the server running, or let go of the sound if it's off.
         ServerController.shared.soundIsFree()
         if controller.presentingViewController != nil { controller.dismiss(animated: true) { then?() } } else { then?() }
