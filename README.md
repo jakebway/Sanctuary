@@ -14,6 +14,15 @@ Movies and music stay on the phone. Watch them from any web browser, anywhere.</
 3. Tap **Turn on** and follow the two short steps. The first signs you in to Tailscale, a free service that gives the phone its web address.
 4. Open that address on any other device and type the password shown in the app.
 
+## On a Fire TV
+
+1. On the TV, install **Downloader** (by AFTVnews) from the Appstore.
+2. Let it install apps: **Settings, My Fire TV, Developer options, Install unknown apps, Downloader**. If there are no Developer options, open **About** and press the TV's name seven times.
+3. In Downloader, enter `github.com/jakebway/sanctuary/raw/tv/tv.apk` and press **Go**, then **Install**. That address always has the newest build.
+4. Open Sanctuary and type the address and password from the iPhone app, once.
+
+Like the website, it works from anywhere as long as Sanctuary is on. It offers new versions by itself with an **Update** button at the top.
+
 ## How it works
 
 | Problem | What Sanctuary does |
@@ -32,8 +41,10 @@ Movies and music stay on the phone. Watch them from any web browser, anywhere.</
 
 - `Sanctuary/`: the iPhone app (SwiftUI)
 - `Engine/`: the web server and Tailscale connection (Go). `Engine/media/web` is the website.
+- `TV/`: the Fire TV app (Kotlin). GitHub Actions builds it and adds it to the release.
 - `Web/`: source of the video repackager. Run `npm install && npm run build` after changing it.
 - `Scripts/build-engine.sh`: builds the server for iPhone on Linux. GitHub does this by itself and keeps the result on the `engine` branch.
+- `Scripts/make_tv_art.py`: the TV app's icon and banner
 - `Scripts/build-ipa.sh`: builds the unsigned IPA on a Mac. GitHub Actions runs it on every push. iOXcode can build the app on an iPhone instead.
 
 To try the website on a computer: `cd Engine && go run ./cmd/dev FOLDER PASSWORD`

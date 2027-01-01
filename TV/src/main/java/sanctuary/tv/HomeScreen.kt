@@ -45,9 +45,12 @@ class HomeScreen(main: Main) : Screen(main) {
     private var loading: Job? = null
 
     private val search = main.field("Search", action = EditorInfo.IME_ACTION_SEARCH) { leaveSearch() }
-    private val notice = main.text("", 16)
-    private val trouble = main.row(notice.sized(0, WRAP, 1f), Pill(main, "Try again") { refresh() }, gap = 16).apply {
-        background = box(CARD, 14, LINE); pad(18, 10); visibility = View.GONE
+    private val offTitle = main.heading("", 36).apply { gravity = Gravity.CENTER }
+    private val offWords = main.text("", 18, QUIET).apply { gravity = Gravity.CENTER }
+    private val again = Pill(main, "Check again", primary = true) { refresh() }
+    /** Takes the place of the shelves while the server is off. */
+    private val off = main.column(ImageView(main).apply { setImageResource(R.drawable.icon); rounded(20) }.sized(92.dp, 92.dp), offTitle, offWords.sized(520.dp), again, gap = 18).apply {
+        gravity = Gravity.CENTER; visibility = View.GONE
     }
     private val update = Pill(main, "Update") { install() }.apply { visibility = View.GONE }
     private val adapter = Shelves()
@@ -79,7 +82,8 @@ class HomeScreen(main: Main) : Screen(main) {
         val header = main.row(title, View(main).sized(0, 1, 1f), search.sized(230.dp), update, Pill(main, "Sign out") { main.signedOut() }, gap = 12).apply {
             pad(SIDE, 12); setBackgroundColor(Color.BLACK); elevation = 4f
         }
-        addView(main.column(header.sized(FILL), main.column(trouble.sized(FILL)).pad(SIDE, 0).sized(FILL), shelves.sized(FILL, 0, 1f)), FrameLayout.LayoutParams(FILL, FILL))
+        addView(main.column(header.sized(FILL), shelves.sized(FILL, 0, 1f)), FrameLayout.LayoutParams(FILL, FILL))
+        addView(off, FrameLayout.LayoutParams(FILL, WRAP, Gravity.CENTER))
         addView(waiting, FrameLayout.LayoutParams(54.dp, 54.dp, Gravity.CENTER))
     }
 
@@ -124,26 +128,36 @@ class HomeScreen(main: Main) : Screen(main) {
                     val first = !loaded
                     loaded = true
                     waiting.visibility = View.GONE
-                    if (trouble.hasFocus()) search.requestFocus()
-                    trouble.visibility = View.GONE
-                    draw { if (first && view.findFocus().let { it == null || it === search }) toTop() }
+                    val wasOff = off.visibility == View.VISIBLE
+                    shelves.visibility = View.VISIBLE
+                    off.visibility = View.GONE
+                    draw { if ((first || wasOff) && view.findFocus().let { it == null || it === search }) toTop() }
                     if (!introduced) { introduced = true; try { Phone.introduce() } catch (_: Trouble) { introduced = false } }
                     return@launch
                 } catch (e: Trouble) {
                     if (e.status == 401) return@launch main.signedOut()
                     waiting.visibility = View.GONE
-                    notice.text = e.message
-                    trouble.visibility = View.VISIBLE
+                    turnedOff()
                 }
-                delay(8000) // it connects by itself as soon as the iPhone is back
+                delay(5000) // it connects by itself as soon as the iPhone is back
             }
         }
+    }
+
+    private fun turnedOff() {
+        val online = main.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork != null
+        offTitle.text = if (online) "Start the server" else "This TV is offline"
+        offWords.text = if (online) "Open Sanctuary on your iPhone and turn it on. Your library shows up here by itself." else "Connect it to the internet in the TV's settings. Your library shows up here by itself."
+        if (off.visibility == View.VISIBLE) return
+        off.visibility = View.VISIBLE
+        shelves.visibility = View.GONE
+        if (view.isAttachedToWindow && !search.hasFocus() || !loaded) again.requestFocus()
     }
 
     private fun install() {
         update.say("Downloading...")
         main.scope.launch {
-            try { Updater.install(main); update.say("Update") } catch (e: Trouble) { update.say("Update"); notice.text = e.message; trouble.visibility = View.VISIBLE }
+            try { Updater.install(main); update.say("Update") } catch (e: Trouble) { update.say("Update failed") }
         }
     }
 

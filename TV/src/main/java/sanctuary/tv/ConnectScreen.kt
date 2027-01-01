@@ -20,7 +20,10 @@ import java.net.Socket
 import java.security.SecureRandom
 import kotlin.concurrent.thread
 
-/** The first screen. Scan the code to fill in the address and password on the iPhone, or type them here. */
+/**
+ * The first screen, seen once. The address works from anywhere, as on the website. Scanning the code is only a shortcut
+ * that saves typing when the iPhone is on the same Wi-Fi.
+ */
 class ConnectScreen(main: Main) : Screen(main) {
     private val address = main.field("Address", action = EditorInfo.IME_ACTION_NEXT)
     private val password = main.field("Password", secret = true, action = EditorInfo.IME_ACTION_DONE) { connect() }
@@ -31,15 +34,15 @@ class ConnectScreen(main: Main) : Screen(main) {
     override val view: View = FrameLayout(main).apply {
         setBackgroundColor(Color.BLACK)
         address.setText(Phone.address.removePrefix("https://"))
-        val typing = main.column(main.text("Or type them here", 20, font = Fonts.semi), address.sized(FILL), password.sized(FILL), go, message, gap = 14)
+        val typing = main.column(main.text("Type both from the Sanctuary app on your iPhone. You only do this once.", 17, QUIET), address.sized(FILL), password.sized(FILL), go, message, gap = 14)
         val link = pairing.address
-        val scan = if (link == null) main.text("Connect this TV to your Wi-Fi first, then open Sanctuary again.", 17, QUIET)
+        val scan = if (link == null) View(main)
         else main.column(
-            ImageView(main).apply { setImageBitmap(code(link)); rounded(18) }.sized(210.dp, 210.dp),
-            main.text("Scan this with your iPhone's camera", 20, font = Fonts.semi),
-            main.text("It opens a page where you paste the address and password from the Sanctuary app. Your iPhone has to be on the same Wi-Fi as this TV.", 15, QUIET), gap = 14)
+            ImageView(main).apply { setImageBitmap(code(link)); rounded(18) }.sized(170.dp, 170.dp),
+            main.text("Or scan to paste them instead", 18, font = Fonts.semi),
+            main.text("Only this shortcut needs your iPhone on the same Wi-Fi. Watching works from anywhere.", 15, QUIET), gap = 14)
         val title = main.row(ImageView(main).apply { setImageResource(R.drawable.icon); rounded(12) }.sized(52.dp, 52.dp), main.heading("Connect to your iPhone", 36), gap = 16)
-        addView(main.column(title, main.row(scan.sized(330.dp), typing.sized(330.dp), gap = 72).apply { gravity = Gravity.TOP }, gap = 30), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
+        addView(main.column(title, main.row(typing.sized(360.dp), scan.sized(270.dp), gap = 80).apply { gravity = Gravity.TOP }, gap = 30), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
     }
 
     override fun opened() { pairing.start(); address.requestFocus() }

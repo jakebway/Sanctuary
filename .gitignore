@@ -7,3 +7,5 @@ Payload/
 *.xcodeproj
 build-ipa.log
 Sanctuary/Info.plist
+TV/build/
+TV/.gradle/
