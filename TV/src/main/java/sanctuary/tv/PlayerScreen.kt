@@ -32,6 +32,7 @@ import androidx.media3.datasource.DataSpec as Spec
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.Extractor
@@ -44,6 +45,7 @@ import androidx.media3.extractor.SeekPoint
 import androidx.media3.extractor.mkv.MatroskaExtractor
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import kotlin.math.abs
 
 /**
  * Plays videos and songs. The remote works like this: with the controls hidden, left and right jump, and anything else
@@ -61,6 +63,7 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
     private var over = false
     private var shape = 0f
     private var began = 0L
+    private var resume = 0L // where this start() began, until it's been handled
 
     private val surface = SurfaceView(main)
     private val curtain = View(main).apply { setBackgroundColor(Color.BLACK) } // until there's a picture, in the right shape
@@ -126,6 +129,7 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
         stop()
         failed = false
         began = SystemClock.elapsedRealtime()
+        resume = (at * 1000).toLong()
         Diary.note("Opening ${item.ext}, ${size(if (light) item.small else item.size)}${if (light) ", lighter" else ""}, from ${at.toInt()} s")
         loading(true)
         val path = "/media/${item.id}" + if (light) "?v=small" else ""
@@ -185,6 +189,8 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
                     fit(if (sideways) f.height / (f.width * f.pixelWidthHeightRatio) else f.width * f.pixelWidthHeightRatio / f.height)
                 }
             }
+            // Start on the nearest full picture before the place. Exactly there, it would have to go through everything in between.
+            if (resume > 0) { val to = resume; resume = 0; player?.run { setSeekParameters(SeekParameters.PREVIOUS_SYNC); seekTo(to) } }
             val silent = t.containsType(C.TRACK_TYPE_AUDIO) && !t.isTypeSupported(C.TRACK_TYPE_AUDIO)
             if (!music && !t.isTypeSupported(C.TRACK_TYPE_VIDEO)) return fallBack("This TV can't play this video.")
             if (silent) { if (music) stopped("This TV can't play that song.") else said("This TV can't play this video's sound.") }
@@ -231,7 +237,9 @@ class PlayerScreen(main: Main, private val list: List<Item>, private var index: 
         val end = p.duration
         if (!p.isCurrentMediaItemSeekable) return said("Still opening it. Try again in a moment.")
         val target = to.coerceIn(0, if (end > 0) end - 1000 else Long.MAX_VALUE)
-        if (target > p.bufferedPosition || target < p.currentPosition - 1000) reservoir?.jump()
+        val far = abs(target - p.currentPosition) > 15000
+        if (far) reservoir?.jump()
+        p.setSeekParameters(if (far) SeekParameters.PREVIOUS_SYNC else SeekParameters.EXACT)
         p.seekTo(target)
         progress()
         wake()

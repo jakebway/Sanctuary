@@ -2,7 +2,7 @@ set -x; O=$PWD/out; mkdir -p $O; A=http://10.0.2.2:8766
 shot(){ adb exec-out screencap -p > $O/$1.png; }
 k(){ for c in "$@"; do adb shell input keyevent $c; sleep 0.6; done; }
 (python3 lab/slow.py &)
-for v in old new; do
+for v in new; do
 adb uninstall sanctuary.tv; adb install $v.apk; adb logcat -c
 adb shell am start -W -n sanctuary.tv/.Main; sleep 5
 for i in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable $i; done
@@ -17,4 +17,5 @@ for f in filmmkv filmmp vertical; do
 done
 adb logcat -d -v time | grep -E " [IE]/(Sanctuary|AndroidRuntime)|Skipped|ANR" | tee $O/$v.txt
 done
+adb shell am start -W -n sanctuary.tv/.Main; sleep 4; k DPAD_CENTER; sleep 7; adb shell am crash sanctuary.tv; sleep 2; k BACK HOME; adb shell am force-stop sanctuary.tv; adb shell am start -W -n sanctuary.tv/.Main; sleep 5; shot 95-accident; k DPAD_CENTER; sleep 2; shot 96-after
 adb shell am force-stop sanctuary.tv; adb logcat -d > $O/log.txt

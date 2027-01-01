@@ -13,9 +13,7 @@ jobs:
         with: { gradle-version: 8.14.3 }
       - run: |
           set -o pipefail; cd TV; export GITHUB_RUN_NUMBER=1
-          R=src/main/java/sanctuary/tv/Reservoir.kt; cp $R /tmp/new.kt; cp ../lab/Reservoir.old $R
-          gradle --console=plain assembleRelease 2>&1 | tee ../gradle.log; cp build/outputs/apk/release/*.apk ../old.apk
-          cp /tmp/new.kt $R; gradle --console=plain assembleRelease 2>&1 | tee ../gradle.log; cp build/outputs/apk/release/*.apk ../new.apk
+          gradle --console=plain assembleRelease 2>&1 | tee ../gradle.log; cp build/outputs/apk/release/*.apk ../new.apk
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
