@@ -49,6 +49,7 @@ jobs:
           [ -f build-reel/libSanctuaryReel.a ] || bash Scripts/build-reel.sh ios build-reel
           [ -d build-reel-host/lib ] || bash Scripts/build-reel.sh host build-reel-host
       - name: Test the video reader
+        shell: bash # stops if a test fails
         run: |
           command -v nasm ffmpeg || sudo timeout 300 apt-get install -yq nasm ffmpeg || true
           cd Engine
