@@ -9,11 +9,8 @@ import (
 	"math"
 	"net"
 	"net/http"
-<<<<<<< HEAD
 	"os"
-=======
 	"slices"
->>>>>>> main
 	"strconv"
 	"strings"
 	"sync"
