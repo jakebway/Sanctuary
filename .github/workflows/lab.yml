@@ -1,0 +1,42 @@
+name: Reel lab
+on: { push: { branches: [reel-lab] } }
+permissions: { contents: write }
+concurrency: { group: reel-lab, cancel-in-progress: true }
+jobs:
+  lab:
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.27.x", cache: false }
+      - run: brew install xcodegen
+      - name: Build
+        run: |
+          mkdir -p build-engine out
+          bash lab/reel.sh 2>&1 | tee out/engine.log
+          xcodegen generate --spec project.yml
+          xcodebuild -project Sanctuary.xcodeproj -scheme Sanctuary -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 build > out/build.log 2>&1 || true
+          grep -E "error:|Sanctuary/.*warning:|BUILD|ndefined" out/build.log | sort -u | tail -60 > out/result.txt; cat out/result.txt
+      - name: Run
+        run: |
+          APP=$(find build/Build/Products -name Sanctuary.app | head -1); [ -n "$APP" ]
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) for x in d[k] if 'iPhone' in x['name'] and 'iOS' in k][-1])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b > /dev/null; xcrun simctl install $ID "$APP"
+          C=$(xcrun simctl get_app_container $ID com.jakebway.sanctuary data); mkdir -p "$C/Documents/Movies" "$C/Documents/Music"; cp lab/[01]* "$C/Documents/Movies/"; cp lab/*.ogg "$C/Documents/Music/"
+          (xcrun simctl launch --console-pty $ID com.jakebway.sanctuary > out/console.txt 2>&1 &)
+          SEEN=0
+          for i in $(seq 1 1800); do
+            N=$(grep -ac LABSHOT out/console.txt || true)
+            if [ "$N" -gt "$SEEN" ]; then SEEN=$N; NAME=$(grep -a LABSHOT out/console.txt | tail -1 | tr -d '\r' | sed 's/LABSHOT //;s,.*/,,'); xcrun simctl io $ID screenshot --type=jpeg "out/$NAME.jpg" >/dev/null 2>&1; fi
+            grep -qa "LAB done" out/console.txt && break; sleep 0.4
+          done
+          grep -a "LAB\|^   " out/console.txt
+          cp ~/Library/Logs/DiagnosticReports/Sanctuary* out/ 2>/dev/null || true
+      - name: Put the result on a branch
+        if: always()
+        run: |
+          cd out && git init -q -b reel-out-${{ matrix.mac }} && git add -A
+          git -c user.name=lab -c user.email=lab@users.noreply.github.com commit -qm "Lab result"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" reel-out-${{ matrix.mac }}
