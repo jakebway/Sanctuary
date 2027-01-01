@@ -69,6 +69,11 @@ static int fitsSound(const AVFormatContext *f, const AVStream *s) {
 	}
 }
 
+static int onlyDolby(const AVCodecParameters *p) {
+	const AVPacketSideData *d = av_packet_side_data_get(p->coded_side_data, p->nb_coded_side_data, AV_PKT_DATA_DOVI_CONF);
+	return p->codec_id == AV_CODEC_ID_HEVC && d && ((const AVDOVIDecoderConfigurationRecord *)d->data)->dv_profile == 5;
+}
+
 static int canDecode(const AVStream *s) { return avcodec_find_decoder(s->codecpar->codec_id) != NULL; }
 
 static int addMark(ReelInfo *info, int *room, double at) {
@@ -103,6 +108,9 @@ int reelLook(const char *path, int av1, ReelInfo *info, volatile int *stop) {
 			info->width = p->width;
 			info->height = p->height;
 			info->transfer = p->color_trc;
+			info->profile = p->profile;
+			info->level = p->level;
+			info->dolby = onlyDolby(p);
 			info->fps = av_q2d(av_guess_frame_rate(f, s, NULL));
 			av_strlcpy(info->codec, avcodec_get_name(p->codec_id), sizeof info->codec);
 		} else if (p->codec_type == AVMEDIA_TYPE_AUDIO && info->sounds < 32 && p->ch_layout.nb_channels > 0 && p->sample_rate > 0) {
@@ -296,10 +304,7 @@ Lane *laneOpen(const char *path, const ReelInfo *info, int stream, int copied, c
 	if (copied) {
 		if ((e = avcodec_parameters_copy(l->out, p)) < 0) goto bad;
 		l->out->codec_tag = p->codec_id == AV_CODEC_ID_HEVC ? MKTAG('h', 'v', 'c', '1') : p->codec_id == AV_CODEC_ID_H264 ? MKTAG('a', 'v', 'c', '1') : 0;
-		if (p->codec_id == AV_CODEC_ID_HEVC) {
-			const AVPacketSideData *d = av_packet_side_data_get(p->coded_side_data, p->nb_coded_side_data, AV_PKT_DATA_DOVI_CONF);
-			if (d && ((AVDOVIDecoderConfigurationRecord *)d->data)->dv_profile == 5) l->out->codec_tag = MKTAG('d', 'v', 'h', '1');
-		}
+		if (onlyDolby(p)) l->out->codec_tag = MKTAG('d', 'v', 'h', '1');
 		l->outBase = l->sound ? (AVRational){1, p->sample_rate} : CLOCK;
 	} else {
 		const AVCodec *codec = avcodec_find_decoder(p->codec_id);

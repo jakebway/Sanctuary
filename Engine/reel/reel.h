@@ -26,7 +26,8 @@ typedef struct {
 	double length;
 	int video; // stream number or -1
 	int copied; // the picture goes in untouched
-	int width, height, transfer;
+	int width, height, transfer, profile, level;
+	int dolby; // Dolby Vision that can't be shown as anything else
 	double fps;
 	char codec[32];
 	int sounds;

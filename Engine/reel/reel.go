@@ -66,6 +66,7 @@ func look(path string, av1 bool) (*film, error) {
 	if info.video >= 0 {
 		f.picture = &track{name: "v", stream: int(info.video), copied: info.copied != 0, codec: C.GoString(&info.codec[0])}
 		f.width, f.height, f.fps, f.transfer = int(info.width), int(info.height), float64(info.fps), int(info.transfer)
+		f.profile, f.level, f.dolby = int(info.profile), int(info.level), info.dolby != 0
 	}
 	for i := 0; i < int(info.sounds); i++ {
 		s := &info.sound[i]
