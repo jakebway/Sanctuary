@@ -551,7 +551,7 @@ void lanePressed(void *lane, const uint8_t *data, int32_t size, int64_t time, in
 static int pressPicture(Lane *l, double start, double end, int last) {
 	int e, fresh = l->next != start, count = 0;
 	if (fresh || !l->machine) {
-		if (fresh && (e = jump(l, start)) < 0) return e;
+		if (fresh && (e = jump(l, start - 0.2)) < 0) return e; // a little early, since some frames need the ones before
 		if (l->machine) l->press.close(l->machine);
 		l->machine = l->press.open(&l->format, l);
 		if (!l->machine) return AVERROR_ENCODER_NOT_FOUND;
