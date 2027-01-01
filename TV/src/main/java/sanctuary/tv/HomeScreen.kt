@@ -90,7 +90,9 @@ class HomeScreen(main: Main) : Screen(main) {
     init {
         search.setOnKeyListener { _, code, event ->
             if (code == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN) leaveSearch()
-            code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_DPAD_UP
+            val right = code == KeyEvent.KEYCODE_DPAD_RIGHT && search.selectionEnd >= search.length()
+            if (right && event.action == KeyEvent.ACTION_DOWN) search.neighbour(1)?.requestFocus()
+            right || code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_DPAD_UP
         }
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -154,8 +156,8 @@ class HomeScreen(main: Main) : Screen(main) {
         offWords.text = if (online) "Open Sanctuary on your iPhone and turn it on. Your library shows up here by itself." else "Connect it to the internet in the TV's settings. Your library shows up here by itself."
         if (off.visibility == View.VISIBLE) return
         off.visibility = View.VISIBLE
+        if (!search.hasFocus() || !loaded) again.requestFocus()
         shelves.visibility = View.GONE
-        if (view.isAttachedToWindow && !search.hasFocus() || !loaded) again.requestFocus()
     }
 
     private fun install() {
