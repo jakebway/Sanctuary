@@ -1,0 +1,350 @@
++ O=/home/runner/work/Sanctuary/Sanctuary/out
++ mkdir -p /home/runner/work/Sanctuary/Sanctuary/out
++ A=http://10.0.2.2:8766
++ python3 lab/slow.py
++ for v in new
++ adb uninstall sanctuary.tv
+
+Exception occurred while executing:
+java.lang.IllegalArgumentException: Unknown package: sanctuary.tv
+	at com.android.server.pm.Settings.isOrphaned(Settings.java:4289)
+	at com.android.server.pm.PackageManagerService.isOrphaned(PackageManagerService.java:21095)
+	at com.android.server.pm.PackageManagerService.deletePackageVersioned(PackageManagerService.java:17916)
+	at com.android.server.pm.PackageInstallerService.uninstall(PackageInstallerService.java:736)
+	at com.android.server.pm.PackageManagerShellCommand.runUninstall(PackageManagerShellCommand.java:1486)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:193)
+	at android.os.ShellCommand.exec(ShellCommand.java:103)
+	at com.android.server.pm.PackageManagerService.onShellCommand(PackageManagerService.java:21328)
+	at android.os.Binder.shellCommand(Binder.java:634)
+	at android.os.Binder.onTransact(Binder.java:532)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:2821)
+	at com.android.server.pm.PackageManagerService.onTransact(PackageManagerService.java:3856)
+	at android.os.Binder.execTransact(Binder.java:731)
++ adb install new.apk
+Performing Streamed Install
+Success
++ adb logcat -c
++ adb shell am start -W -n sanctuary.tv/.Main
+Starting: Intent { cmp=sanctuary.tv/.Main }
+Status: ok
+Activity: sanctuary.tv/.Main
+ThisTime: 1051
+TotalTime: 1051
+WaitTime: 1117
+Complete
++ sleep 5
+++ adb shell ime list -s
+++ tr -d '\r'
++ for i in $(adb shell ime list -s | tr -d '\r')
++ adb shell ime disable com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
+Input method com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME: now disabled
++ for i in $(adb shell ime list -s | tr -d '\r')
++ adb shell ime disable com.google.android.katniss/com.google.android.voicesearch.ime.VoiceInputMethodService
+Input method com.google.android.katniss/com.google.android.voicesearch.ime.VoiceInputMethodService: now disabled
++ adb forward tcp:9000 tcp:8899
+9000
++ adb exec-out screencap -p
+++ python3 -c 'import cv2;print(cv2.QRCodeDetector().detectAndDecode(cv2.imread('\''q.png'\''))[0].split('\''/'\'')[-1])'
++ P=/3kvrdxh4
++ grep -o '<h1>.*</p>'
++ curl -s localhost:9000/3kvrdxh4 --data-urlencode address=http://10.0.2.2:8766 --data-urlencode password=testing123
+<h1>Connected</h1><p>Your library is on the TV now. You can close this page.</p>
++ sleep 4
++ for f in filmmkv filmmp vertical
++ adb shell am force-stop sanctuary.tv
++ adb shell am start -W -n sanctuary.tv/.Main
++ sleep 4
++ '[' filmmkv = vertical ']'
++ k DPAD_UP
++ for c in "$@"
++ adb shell input keyevent DPAD_UP
++ sleep 0.6
++ adb shell input text filmmkv
++ sleep 1
++ k DPAD_DOWN DPAD_CENTER
++ for c in "$@"
++ adb shell input keyevent DPAD_DOWN
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_CENTER
++ sleep 0.6
++ sleep 1
++ adb shell log -t Sanctuary 'PRESS new filmmkv'
++ k DPAD_CENTER
++ for c in "$@"
++ adb shell input keyevent DPAD_CENTER
++ sleep 0.6
++ for s in 1 2 3 4
++ shot new-filmmkv-1
++ adb exec-out screencap -p
++ sleep 1.2
++ for s in 1 2 3 4
++ shot new-filmmkv-2
++ adb exec-out screencap -p
++ sleep 1.2
++ for s in 1 2 3 4
++ shot new-filmmkv-3
++ adb exec-out screencap -p
++ sleep 1.2
++ for s in 1 2 3 4
++ shot new-filmmkv-4
++ adb exec-out screencap -p
++ sleep 1.2
++ sleep 25
++ shot new-filmmkv-late
++ adb exec-out screencap -p
++ adb shell dumpsys meminfo sanctuary.tv
++ grep -E 'TOTAL:|TOTAL  |Java Heap'
+        TOTAL    64224    46580     2240        0    43857    35881     7975
+           Java Heap:    18840
+               TOTAL:    64224       TOTAL SWAP PSS:        0
++ k DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ adb shell log -t Sanctuary JUMPED
++ sleep 5
++ shot new-filmmkv-jump
++ adb exec-out screencap -p
++ k BACK BACK
++ for c in "$@"
++ adb shell input keyevent BACK
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent BACK
++ sleep 0.6
++ sleep 1
++ for f in filmmkv filmmp vertical
++ adb shell am force-stop sanctuary.tv
++ adb shell am start -W -n sanctuary.tv/.Main
++ sleep 4
++ '[' filmmp = vertical ']'
++ k DPAD_UP
++ for c in "$@"
++ adb shell input keyevent DPAD_UP
++ sleep 0.6
++ adb shell input text filmmp
++ sleep 1
++ k DPAD_DOWN DPAD_CENTER
++ for c in "$@"
++ adb shell input keyevent DPAD_DOWN
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_CENTER
++ sleep 0.6
++ sleep 1
++ adb shell log -t Sanctuary 'PRESS new filmmp'
++ k DPAD_CENTER
++ for c in "$@"
++ adb shell input keyevent DPAD_CENTER
++ sleep 0.6
++ for s in 1 2 3 4
++ shot new-filmmp-1
++ adb exec-out screencap -p
++ sleep 1.2
++ for s in 1 2 3 4
++ shot new-filmmp-2
++ adb exec-out screencap -p
++ sleep 1.2
++ for s in 1 2 3 4
++ shot new-filmmp-3
++ adb exec-out screencap -p
++ sleep 1.2
++ for s in 1 2 3 4
++ shot new-filmmp-4
++ adb exec-out screencap -p
++ sleep 1.2
++ sleep 25
++ shot new-filmmp-late
++ adb exec-out screencap -p
++ adb shell dumpsys meminfo sanctuary.tv
++ grep -E 'TOTAL:|TOTAL  |Java Heap'
+        TOTAL    60494    42916     2252        0    45229    37207     8021
+           Java Heap:    19600
+               TOTAL:    60494       TOTAL SWAP PSS:        0
++ k DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ adb shell log -t Sanctuary JUMPED
++ sleep 5
++ shot new-filmmp-jump
++ adb exec-out screencap -p
++ k BACK BACK
++ for c in "$@"
++ adb shell input keyevent BACK
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent BACK
++ sleep 0.6
++ sleep 1
++ for f in filmmkv filmmp vertical
++ adb shell am force-stop sanctuary.tv
++ adb shell am start -W -n sanctuary.tv/.Main
++ sleep 4
++ '[' vertical = vertical ']'
++ shot new-start
++ adb exec-out screencap -p
++ k DPAD_UP
++ for c in "$@"
++ adb shell input keyevent DPAD_UP
++ sleep 0.6
++ adb shell input text vertical
++ sleep 1
++ k DPAD_DOWN DPAD_CENTER
++ for c in "$@"
++ adb shell input keyevent DPAD_DOWN
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_CENTER
++ sleep 0.6
++ sleep 1
++ adb shell log -t Sanctuary 'PRESS new vertical'
++ k DPAD_CENTER
++ for c in "$@"
++ adb shell input keyevent DPAD_CENTER
++ sleep 0.6
++ for s in 1 2 3 4
++ shot new-vertical-1
++ adb exec-out screencap -p
++ sleep 1.2
++ for s in 1 2 3 4
++ shot new-vertical-2
++ adb exec-out screencap -p
++ sleep 1.2
++ for s in 1 2 3 4
++ shot new-vertical-3
++ adb exec-out screencap -p
++ sleep 1.2
++ for s in 1 2 3 4
++ shot new-vertical-4
++ adb exec-out screencap -p
++ sleep 1.2
++ sleep 25
++ shot new-vertical-late
++ adb exec-out screencap -p
++ adb shell dumpsys meminfo sanctuary.tv
++ grep -E 'TOTAL:|TOTAL  |Java Heap'
+        TOTAL    54056    40172     2256        0    43924    35842     8081
+           Java Heap:    18708
+               TOTAL:    54056       TOTAL SWAP PSS:        0
++ k DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent DPAD_RIGHT
++ sleep 0.6
++ adb shell log -t Sanctuary JUMPED
++ sleep 5
++ shot new-vertical-jump
++ adb exec-out screencap -p
++ k BACK BACK
++ for c in "$@"
++ adb shell input keyevent BACK
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent BACK
++ sleep 0.6
++ sleep 1
++ adb logcat -d -v time
++ grep -E ' [IE]/(Sanctuary|AndroidRuntime)|Skipped|ANR'
++ tee /home/runner/work/Sanctuary/Sanctuary/out/new.txt
+01-01 06:40:12.009 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: sanctuary.tv
+01-01 06:40:14.864 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.android.tv.settings
+01-01 06:40:14.866 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.tungsten.setupwraith
+01-01 06:40:14.870 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.tvlauncher
+01-01 06:40:14.870 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.gms
+01-01 06:40:14.872 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.gsf
+01-01 06:40:14.876 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.android.systemui
+01-01 06:40:14.879 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.inputmethod.latin
+01-01 06:40:27.119 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.gms
+01-01 06:40:32.612 I/Sanctuary( 3962): PRESS new filmmkv
+01-01 06:40:32.701 I/Sanctuary( 3851): Opening mkv, 306 MB, from 240 s
+01-01 06:40:33.506 I/Sanctuary( 3851): video/avc avc1.42C028 1920x804 -1.0 fps
+01-01 06:40:33.506 I/Sanctuary( 3851): audio/mp4a-latm mp4a.40.2 1 channels
+01-01 06:40:34.702 I/Sanctuary( 3851): Picture after 2000 ms
+01-01 06:41:12.075 I/Sanctuary( 4988): JUMPED
+01-01 06:41:13.963 I/Sanctuary( 3851): Picture after 41262 ms
+01-01 06:41:29.583 I/Sanctuary( 5296): PRESS new filmmp
+01-01 06:41:29.676 I/Sanctuary( 5222): Opening mp4, 306 MB, from 240 s
+01-01 06:41:31.404 I/Sanctuary( 5222): video/avc avc1.42C028 1920x804 24.000042 fps
+01-01 06:41:31.404 I/Sanctuary( 5222): audio/mp4a-latm mp4a.40.2 1 channels
+01-01 06:41:32.221 I/Sanctuary( 5222): Picture after 2545 ms
+01-01 06:42:05.324 I/Sanctuary( 5222): Picture after 35648 ms
+01-01 06:42:08.671 I/Sanctuary( 6328): JUMPED
+01-01 06:42:10.204 I/Sanctuary( 5222): Picture after 40528 ms
+01-01 06:42:26.125 I/Sanctuary( 6628): PRESS new vertical
+01-01 06:42:26.216 I/Sanctuary( 6550): Opening mp4, 23 MB, from 0 s
+01-01 06:42:27.109 I/Sanctuary( 6550): video/avc avc1.42C01F 1280x720 24.0 fps
+01-01 06:42:27.358 I/Sanctuary( 6550): Picture after 1142 ms
+01-01 06:43:03.764 I/Sanctuary( 7709): JUMPED
+01-01 06:43:05.018 I/Sanctuary( 6550): Picture after 38802 ms
++ adb shell am start -W -n sanctuary.tv/.Main
+Starting: Intent { cmp=sanctuary.tv/.Main }
+Status: ok
+Activity: sanctuary.tv/.Main
+ThisTime: 137
+TotalTime: 137
+WaitTime: 177
+Complete
++ sleep 4
++ k DPAD_CENTER
++ for c in "$@"
++ adb shell input keyevent DPAD_CENTER
++ sleep 0.6
++ sleep 7
++ adb shell am crash sanctuary.tv
++ sleep 2
++ k BACK HOME
++ for c in "$@"
++ adb shell input keyevent BACK
++ sleep 0.6
++ for c in "$@"
++ adb shell input keyevent HOME
++ sleep 0.6
++ adb shell am force-stop sanctuary.tv
++ adb shell am start -W -n sanctuary.tv/.Main
+Starting: Intent { cmp=sanctuary.tv/.Main }
+Status: ok
+Activity: sanctuary.tv/.Main
+ThisTime: 820
+TotalTime: 820
+WaitTime: 841
+Complete
++ sleep 5
++ shot 95-accident
++ adb exec-out screencap -p
++ k DPAD_CENTER
++ for c in "$@"
++ adb shell input keyevent DPAD_CENTER
++ sleep 0.6
++ sleep 2
++ shot 96-after
++ adb exec-out screencap -p
++ adb shell am force-stop sanctuary.tv
++ adb logcat -d

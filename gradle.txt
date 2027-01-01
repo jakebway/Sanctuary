@@ -1,0 +1,94 @@
+> Task :preBuild UP-TO-DATE
+> Task :preReleaseBuild UP-TO-DATE
+> Task :mergeReleaseJniLibFolders
+> Task :mergeReleaseNativeLibs NO-SOURCE
+> Task :stripReleaseDebugSymbols NO-SOURCE
+> Task :extractReleaseNativeSymbolTables NO-SOURCE
+> Task :mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :buildKotlinToolingMetadata
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generateReleaseBuildConfig
+> Task :checkReleaseDuplicateClasses
+> Task :checkReleaseAarMetadata
+> Task :processReleaseNavigationResources
+> Task :generateReleaseResValues
+> Task :compileReleaseNavigationResources
+> Task :mapReleaseSourceSetPaths
+> Task :generateReleaseResources
+> Task :packageReleaseResources
+> Task :mergeReleaseResources
+> Task :createReleaseCompatibleScreenManifests
+> Task :extractDeepLinksRelease
+> Task :parseReleaseLocalResources
+> Task :processReleaseMainManifest
+> Task :processReleaseManifest
+> Task :javaPreCompileRelease
+> Task :mergeReleaseArtProfile
+> Task :extractProguardFiles
+> Task :mergeReleaseStartupProfile
+> Task :mergeReleaseShaders
+> Task :compileReleaseShaders NO-SOURCE
+> Task :generateReleaseAssets UP-TO-DATE
+> Task :mergeReleaseAssets
+> Task :compressReleaseAssets
+> Task :extractReleaseVersionControlInfo
+> Task :collectReleaseDependencies
+> Task :sdkReleaseDependencyData
+> Task :validateSigningRelease
+> Task :writeReleaseAppMetadata
+> Task :writeReleaseSigningConfigVersions
+> Task :processReleaseManifestForPackage
+> Task :processReleaseResources
+> Task :compileReleaseKotlin
+> Task :compileReleaseJavaWithJavac
+> Task :mergeReleaseGeneratedProguardFiles
+> Task :processReleaseJavaRes
+> Task :expandReleaseArtProfileWildcards
+> Task :mergeReleaseJavaResource
+> Task :minifyReleaseWithR8
+> Task :convertShrunkResourcesToBinaryRelease
+> Task :optimizeReleaseResources
+> Task :compileReleaseArtProfile
+> Task :packageRelease
+> Task :createReleaseApkListingFileRedirect
+> Task :assembleRelease
+> Task :parseReleaseLocalResources
+> Task :processReleaseMainManifest
+> Task :processReleaseManifest
+> Task :javaPreCompileRelease
+> Task :mergeReleaseArtProfile
+> Task :extractProguardFiles
+> Task :mergeReleaseStartupProfile
+> Task :mergeReleaseShaders
+> Task :compileReleaseShaders NO-SOURCE
+> Task :generateReleaseAssets UP-TO-DATE
+> Task :mergeReleaseAssets
+> Task :compressReleaseAssets
+> Task :extractReleaseVersionControlInfo
+> Task :collectReleaseDependencies
+> Task :sdkReleaseDependencyData
+> Task :validateSigningRelease
+> Task :writeReleaseAppMetadata
+> Task :writeReleaseSigningConfigVersions
+> Task :processReleaseManifestForPackage
+> Task :processReleaseResources
+
+> Task :compileReleaseKotlin
+w: file:///home/runner/work/Sanctuary/Sanctuary/TV/src/main/java/sanctuary/tv/Captions.kt:146:85 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+
+> Task :compileReleaseJavaWithJavac
+> Task :mergeReleaseGeneratedProguardFiles
+> Task :processReleaseJavaRes
+> Task :expandReleaseArtProfileWildcards
+> Task :mergeReleaseJavaResource
+> Task :minifyReleaseWithR8
+> Task :convertShrunkResourcesToBinaryRelease
+> Task :optimizeReleaseResources
+> Task :compileReleaseArtProfile
+> Task :packageRelease
+> Task :createReleaseApkListingFileRedirect
+> Task :assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798785420398.json
+
+BUILD SUCCESSFUL in 1m 2s
+44 actionable tasks: 44 executed

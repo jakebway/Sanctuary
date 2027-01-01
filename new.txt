@@ -1,0 +1,30 @@
+01-01 06:40:12.009 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: sanctuary.tv
+01-01 06:40:14.864 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.android.tv.settings
+01-01 06:40:14.866 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.tungsten.setupwraith
+01-01 06:40:14.870 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.tvlauncher
+01-01 06:40:14.870 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.gms
+01-01 06:40:14.872 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.gsf
+01-01 06:40:14.876 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.android.systemui
+01-01 06:40:14.879 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.inputmethod.latin
+01-01 06:40:27.119 D/TVNotifService.RecMgr( 2524): Skipped update channel for package: com.google.android.gms
+01-01 06:40:32.612 I/Sanctuary( 3962): PRESS new filmmkv
+01-01 06:40:32.701 I/Sanctuary( 3851): Opening mkv, 306 MB, from 240 s
+01-01 06:40:33.506 I/Sanctuary( 3851): video/avc avc1.42C028 1920x804 -1.0 fps
+01-01 06:40:33.506 I/Sanctuary( 3851): audio/mp4a-latm mp4a.40.2 1 channels
+01-01 06:40:34.702 I/Sanctuary( 3851): Picture after 2000 ms
+01-01 06:41:12.075 I/Sanctuary( 4988): JUMPED
+01-01 06:41:13.963 I/Sanctuary( 3851): Picture after 41262 ms
+01-01 06:41:29.583 I/Sanctuary( 5296): PRESS new filmmp
+01-01 06:41:29.676 I/Sanctuary( 5222): Opening mp4, 306 MB, from 240 s
+01-01 06:41:31.404 I/Sanctuary( 5222): video/avc avc1.42C028 1920x804 24.000042 fps
+01-01 06:41:31.404 I/Sanctuary( 5222): audio/mp4a-latm mp4a.40.2 1 channels
+01-01 06:41:32.221 I/Sanctuary( 5222): Picture after 2545 ms
+01-01 06:42:05.324 I/Sanctuary( 5222): Picture after 35648 ms
+01-01 06:42:08.671 I/Sanctuary( 6328): JUMPED
+01-01 06:42:10.204 I/Sanctuary( 5222): Picture after 40528 ms
+01-01 06:42:26.125 I/Sanctuary( 6628): PRESS new vertical
+01-01 06:42:26.216 I/Sanctuary( 6550): Opening mp4, 23 MB, from 0 s
+01-01 06:42:27.109 I/Sanctuary( 6550): video/avc avc1.42C01F 1280x720 24.0 fps
+01-01 06:42:27.358 I/Sanctuary( 6550): Picture after 1142 ms
+01-01 06:43:03.764 I/Sanctuary( 7709): JUMPED
+01-01 06:43:05.018 I/Sanctuary( 6550): Picture after 38802 ms
