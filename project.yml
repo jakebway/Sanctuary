@@ -23,7 +23,7 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         SWIFT_OBJC_BRIDGING_HEADER: Sanctuary/App/Bridging.h
         LIBRARY_SEARCH_PATHS: $(PROJECT_DIR)/build-engine
-        OTHER_LDFLAGS: -lSanctuaryEngine -lresolv -framework CoreFoundation -framework Security
+        OTHER_LDFLAGS: -lSanctuaryEngine -lavfilter -lavformat -lavcodec -lswresample -lswscale -lavutil -lresolv -framework CoreFoundation -framework Security
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_ALLOWED: 'NO'
         CODE_SIGNING_REQUIRED: 'NO'

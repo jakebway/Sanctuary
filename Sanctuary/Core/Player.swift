@@ -21,6 +21,7 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
     private let label = CaptionLabel(), wait = UIActivityIndicatorView(style: .large)
     private var converted = false // this one goes through the Go half
 
+    var lab: AVPlayer? { player }
     var isOpen: Bool { controller != nil }
 
     func open(_ item: MediaItem) {
