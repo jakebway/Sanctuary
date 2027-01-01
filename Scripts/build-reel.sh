@@ -14,7 +14,7 @@ OPTIONS=(--prefix="$OUT" --enable-pic --enable-static --disable-shared --disable
   --disable-debug --disable-avdevice --disable-network --disable-hwaccels --disable-encoders --enable-encoder=flac
   --disable-muxers --enable-muxer=mp4 --disable-filters --enable-filter=yadif,scale,format,setsar)
 
-[ "$TARGET" = ios ] || OPTIONS+=(--enable-encoder=mpeg4) # the tests' stand-in for the iPhone's video chip
+[ "$TARGET" = ios ] || OPTIONS+=(--disable-x86asm --enable-encoder=mpeg4) # the tests' stand-in for the iPhone's video chip
 if [ "$TARGET" = ios ]; then
   ZIG="$(python3 -c 'import ziglang, os; print(os.path.dirname(ziglang.__file__))')"
   cat > "$WORK/cc" <<EOF

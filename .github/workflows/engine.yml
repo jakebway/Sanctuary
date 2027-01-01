@@ -51,7 +51,7 @@ jobs:
       - name: Test the video reader
         shell: bash # stops if a test fails
         run: |
-          command -v nasm ffmpeg || sudo timeout 300 apt-get install -yq nasm ffmpeg || true
+          command -v ffmpeg || sudo timeout 300 apt-get -o Acquire::http::Timeout=15 -o Acquire::Retries=2 install -yq ffmpeg || true
           cd Engine
           export CGO_CFLAGS="-O2 -I$PWD/../build-reel-host/include"
           export CGO_LDFLAGS="-L$PWD/../build-reel-host/lib -lavfilter -lavformat -lavcodec -lswresample -lswscale -lavutil -lm -lpthread"
