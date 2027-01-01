@@ -88,9 +88,13 @@ class HomeScreen(main: Main) : Screen(main) {
     }
 
     init {
+        search.setOnKeyListener { _, code, event ->
+            if (code == KeyEvent.KEYCODE_DPAD_DOWN && event.action == KeyEvent.ACTION_DOWN) leaveSearch()
+            code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_DPAD_UP
+        }
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = draw()
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = draw { shelves.scrollToPosition(0) }
             override fun afterTextChanged(s: Editable?) {}
         })
     }
@@ -115,7 +119,7 @@ class HomeScreen(main: Main) : Screen(main) {
 
     private fun leaveSearch() {
         main.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(search.windowToken, 0)
-        shelves.requestFocus()
+        if (off.visibility == View.VISIBLE) again.requestFocus() else shelves.requestFocus()
     }
 
     fun refresh() {

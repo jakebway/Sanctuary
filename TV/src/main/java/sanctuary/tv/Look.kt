@@ -193,6 +193,11 @@ fun Context.field(hint: String, secret: Boolean = false, action: Int, done: (() 
     background = box(CARD, 12, LINE)
     backgroundTintList = null as ColorStateList?
     setOnFocusChangeListener { _, on -> background = if (on) box(RAISED, 12, GOLD, 2) else box(CARD, 12, LINE) }
+    setOnKeyListener { v, code, event -> // up and down leave the box, instead of moving around in its one line
+        val way = when (code) { android.view.KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP; android.view.KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN; else -> 0 }
+        if (way != 0 && event.action == android.view.KeyEvent.ACTION_DOWN) v.focusSearch(way)?.takeIf { it !== v }?.requestFocus(way)
+        way != 0
+    }
     setOnEditorActionListener { _, _, event -> if (done != null && (event == null || event.action == android.view.KeyEvent.ACTION_DOWN)) { done(); true } else false }
 }
 

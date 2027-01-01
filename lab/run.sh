@@ -30,4 +30,5 @@ play lighter 40; sleep 5; shot 41
 find song; k DPAD_DOWN DPAD_CENTER; sleep 5; shot 51
 play matrix 60; k MENU; sleep 1; for i in 1 2 3 4; do k DPAD_DOWN; done; k DPAD_CENTER; sleep 9; shot 61-online; k DPAD_DOWN DPAD_DOWN DPAD_CENTER; sleep 6; shot 62-attached; k DPAD_UP DPAD_UP DPAD_CENTER; sleep 5; shot 63-title
 pkill -f sanctuary-dev; adb shell am force-stop sanctuary.tv; adb shell am start -W -n sanctuary.tv/.Main; sleep 6; shot 70-off; k DPAD_CENTER; (nohup ./sanctuary-dev library testing123 >/dev/null 2>&1 &); sleep 9; shot 71-on; pkill -f sanctuary-dev; k DPAD_CENTER; sleep 9; k BACK BACK; sleep 3; shot 72-off-again
+k DPAD_UP DPAD_RIGHT DPAD_CENTER; sleep 2; for i in 1; do adb shell input text 10.0.2.2; done; k DPAD_DOWN; adb shell input text wrong; k DPAD_DOWN DPAD_CENTER; sleep 4; shot 80-typed
 adb logcat -d > $O/log.txt; grep -E "AndroidRuntime|Process: sanctuary|Opening|sanctuary.*Exception" $O/log.txt | head -40
