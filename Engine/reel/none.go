@@ -21,4 +21,5 @@ func (f *film) cut(context.Context, *track, int, func(head, piece []byte)) error
 
 func SetPress(unsafe.Pointer) {}
 
-func Pressed(lane, data unsafe.Pointer, size int32, time int64, fresh int32, extra unsafe.Pointer, extraSize int32) {}
+func Pressed(lane, data unsafe.Pointer, size int32, time int64, fresh int32, extra unsafe.Pointer, extraSize int32) {
+}

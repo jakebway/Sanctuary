@@ -1,6 +1,8 @@
 package reel
 
 import (
+	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -21,6 +23,69 @@ type track struct {
 	mu                           sync.Mutex
 	lane                         unsafe.Pointer
 	closed                       bool
+
+	jobMu sync.Mutex
+	jobs  map[int]*job
+}
+
+// job is one piece in the making. Apple's player gives up on a piece after about 4 seconds and asks again, so the work
+// goes on without it, and the next request finds it done.
+type job struct {
+	head, piece []byte
+	err         error
+	done        chan struct{}
+	stop        context.CancelFunc
+	waiting     int
+}
+
+// justHead stands for a piece that's only made for its head.
+const justHead = -1
+
+// steady makes a piece that takes work, and keeps it until other ones are asked for.
+func (f *film) steady(ctx context.Context, t *track, n int) (head, piece []byte, err error) {
+	t.jobMu.Lock()
+	j := t.jobs[n]
+	if j != nil {
+		select {
+		case <-j.done:
+			if j.err != nil {
+				j = nil // another try
+			}
+		default:
+		}
+	}
+	if j == nil {
+		for k, old := range t.jobs {
+			if old.waiting == 0 {
+				old.stop()
+				delete(t.jobs, k)
+			}
+		}
+		if t.jobs == nil {
+			t.jobs = map[int]*job{}
+		}
+		work, stop := context.WithCancel(f.ctx)
+		j = &job{done: make(chan struct{}), stop: stop}
+		t.jobs[n] = j
+		go func(j *job) {
+			defer stop()
+			defer close(j.done)
+			j.err = f.cut(work, t, n, func(h, p []byte) { j.head, j.piece = bytes.Clone(h), bytes.Clone(p) })
+		}(j)
+	}
+	j.waiting++
+	t.jobMu.Unlock()
+	defer func() {
+		t.jobMu.Lock()
+		j.waiting--
+		t.jobMu.Unlock()
+	}()
+	select {
+	case <-j.done:
+		return j.head, j.piece, j.err
+	case <-ctx.Done():
+		return nil, nil, ctx.Err()
+	}
 }
 
 type film struct {
@@ -31,7 +96,9 @@ type film struct {
 	transfer      int
 	picture       *track
 	sounds        []*track
-	starts        []float64 // where each piece starts
+	starts        []float64       // where each piece starts
+	ctx           context.Context // ends when the film is closed
+	stop          context.CancelFunc
 	headMu        sync.Mutex
 	heads         map[string][]byte
 }
@@ -48,7 +115,11 @@ func (f *film) plan(marks []float64) {
 		}
 		return
 	}
-	for at := 4.0; at < f.length-1; at += 4 {
+	long := 4.0
+	if f.picture != nil {
+		long = 2 // takes work, so that there's something to see sooner
+	}
+	for at := long; at < f.length-1; at += long {
 		f.starts = append(f.starts, at)
 	}
 }
@@ -158,7 +229,13 @@ func (f *film) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		head := f.heads[name]
 		f.headMu.Unlock()
 		if head == nil {
-			if err := f.cut(r.Context(), t, 0, func(h, _ []byte) { head = append([]byte{}, h...) }); err != nil {
+			var err error
+			if t == f.picture && !t.copied {
+				head, _, err = f.steady(r.Context(), t, justHead)
+			} else {
+				err = f.cut(r.Context(), t, 0, func(h, _ []byte) { head = bytes.Clone(h) })
+			}
+			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
@@ -176,10 +253,18 @@ func (f *film) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	err = f.cut(r.Context(), t, n, func(_, piece []byte) {
+	send := func(_, piece []byte) {
 		w.Header().Set("Content-Length", strconv.Itoa(len(piece)))
 		w.Write(piece)
-	})
+	}
+	if t == f.picture && !t.copied {
+		var piece []byte
+		if _, piece, err = f.steady(r.Context(), t, n); err == nil {
+			send(nil, piece)
+		}
+	} else {
+		err = f.cut(r.Context(), t, n, send)
+	}
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
