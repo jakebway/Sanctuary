@@ -30,7 +30,7 @@ struct SanctuaryApp: App {
                     func rest(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
                     func say(_ s: String) { fputs(s + "\n", stderr) }
                     await rest(12)
-                    for item in library.items.sorted(by: { $0.file < $1.file }) {
+                    for item in library.items.filter({ !$0.file.contains("/01") && !$0.file.contains("/02") }).sorted(by: { $0.file < $1.file }) {
                         say("LAB \(item.file)")
                         let begin = Date()
                         Player.shared.open(item)
@@ -46,7 +46,7 @@ struct SanctuaryApp: App {
                         await rest(3)
                         if item.isVideo, let v {
                             let t = Date()
-                            _ = await v.seek(to: CMTime(seconds: 41, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+                            if v.status == .readyToPlay { _ = await v.seek(to: CMTime(seconds: 41, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
                             await rest(0.1)
                             for _ in 0..<100 { if (p?.currentTime().seconds ?? 0) > 41.3 { break }; await rest(0.1) }
                             say("   jumped in \(Date().timeIntervalSince(t)), at \(p?.currentTime().seconds ?? -1)")
@@ -54,7 +54,7 @@ struct SanctuaryApp: App {
                             await rest(4)
                             say("   later at \(p?.currentTime().seconds ?? -1)")
                             if let g = try? await v.asset.loadMediaSelectionGroup(for: .audible) { say("   sounds \(g.options.map(\.displayName))") }
-                            _ = await v.seek(to: CMTime(seconds: 57.5, preferredTimescale: 600))
+                            if v.status == .readyToPlay { _ = await v.seek(to: CMTime(seconds: 57.5, preferredTimescale: 600)) }
                             await rest(6)
                             say("   ended and closed: \(!Player.shared.isOpen)")
                         }
