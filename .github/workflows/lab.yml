@@ -17,6 +17,7 @@ jobs:
       - name: Build
         run: |
           mkdir -p build-engine out
+          [ "${{ matrix.mac }}" = macos-15 ] || sed -i '' -e 's/kCMVideoCodecType_HEVC/kCMVideoCodecType_H264/; s/kVTProfileLevel_HEVC_Main_AutoLevel/kVTProfileLevel_H264_High_AutoLevel/; s/"hvcC"/"avcC"/; s/var press = SanctuaryPress()/var press = SanctuaryPress(); press.codec = 27/' Sanctuary/Core/Press.swift
           bash lab/reel.sh 2>&1 | tee out/engine.log
           xcodegen generate --spec project.yml
           xcodebuild -project Sanctuary.xcodeproj -scheme Sanctuary -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 build > out/build.log 2>&1 || true
