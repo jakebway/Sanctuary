@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct SanctuaryApp: App {
+    private static var begun = false
     @StateObject private var server = ServerController.shared
     @StateObject private var library = LibraryStore.shared
     @StateObject private var lightener = Lightener.shared
@@ -25,7 +26,7 @@ struct SanctuaryApp: App {
                 .environmentObject(library)
                 .environmentObject(lightener)
                 .tint(Theme.accent)
-                .task {
+                .onAppear { if !Self.begun { Self.begun = true; Task { @MainActor in
                     func rest(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
                     func say(_ s: String) { fputs(s + "\n", stderr) }
                     await rest(12)
@@ -65,7 +66,7 @@ struct SanctuaryApp: App {
                         await rest(1)
                     }
                     say("LAB done")
-                }
+                } } }
                 .preferredColorScheme(.dark)
                 .onOpenURL { library.add([$0], openedFromAnotherApp: true) }
                 .onChange(of: phase, initial: true) { _, new in

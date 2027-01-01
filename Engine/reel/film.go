@@ -7,6 +7,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -134,6 +135,8 @@ func (f *film) pieces(t *track) string {
 
 func (f *film) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	begin := time.Now()
+	defer func() { fmt.Fprintf(os.Stderr, "   . %s %dms %v\n", r.URL.Path, time.Since(begin).Milliseconds(), r.Context().Err()) }()
 	path := strings.TrimPrefix(r.URL.Path, "/")
 	if list, ok := strings.CutSuffix(path, ".m3u8"); ok {
 		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
