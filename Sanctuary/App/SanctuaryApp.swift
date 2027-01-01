@@ -30,8 +30,8 @@ struct SanctuaryApp: App {
                     func rest(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
                     func say(_ s: String) { fputs(s + "\n", stderr) }
                     await rest(12)
-                    for item in library.items.filter({ !$0.file.contains("/01") && !$0.file.contains("/02") }).sorted(by: { $0.file < $1.file }) {
-                        say("LAB \(item.file)")
+                    for item in library.items.filter({ i in ["/02", "/05", "/08", "/10", "/13", "/14"].contains { i.file.contains($0) } }).sorted(by: { $0.file < $1.file }) {
+                        say("LAB \(item.file) hdr \(AVPlayer.eligibleForHDRPlayback)")
                         let begin = Date()
                         Player.shared.open(item)
                         var ready = 0.0

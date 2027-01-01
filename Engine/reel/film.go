@@ -9,7 +9,11 @@ import (
 	"math"
 	"net"
 	"net/http"
+<<<<<<< HEAD
 	"os"
+=======
+	"slices"
+>>>>>>> main
 	"strconv"
 	"strings"
 	"sync"
@@ -90,19 +94,20 @@ func (f *film) steady(ctx context.Context, t *track, n int) (head, piece []byte,
 }
 
 type film struct {
-	path          string
-	info          unsafe.Pointer
-	length, fps   float64
-	width, height int
-	transfer      int
-	hdr           bool // tell the player about it
-	picture       *track
-	sounds        []*track
-	starts        []float64       // where each piece starts
-	ctx           context.Context // ends when the film is closed
-	stop          context.CancelFunc
-	headMu        sync.Mutex
-	heads         map[string][]byte
+	path           string
+	info           unsafe.Pointer
+	length, fps    float64
+	width, height  int
+	transfer       int
+	profile, level int
+	dolby          bool
+	picture        *track
+	sounds         []*track
+	starts         []float64       // where each piece starts
+	ctx            context.Context // ends when the film is closed
+	stop           context.CancelFunc
+	headMu         sync.Mutex
+	heads          map[string][]byte
 }
 
 // plan decides where the pieces start. A copied picture can only be cut at the marks.
@@ -179,16 +184,44 @@ func (f *film) index() string {
 	}
 	fmt.Fprintf(&b, "#EXT-X-STREAM-INF:BANDWIDTH=20000000,RESOLUTION=%dx%d,FRAME-RATE=%.3f", f.width, f.height, f.fps)
 	switch { // H.273: 16 is PQ, 18 is HLG
-	case f.hdr && f.transfer == 16:
+	case f.transfer == 16 || f.dolby:
 		b.WriteString(",VIDEO-RANGE=PQ")
-	case f.hdr && f.transfer == 18:
+	case f.transfer == 18:
 		b.WriteString(",VIDEO-RANGE=HLG")
+	}
+	if codecs := f.codecs(); codecs != "" {
+		fmt.Fprintf(&b, ",CODECS=\"%s\"", codecs)
 	}
 	if len(f.sounds) > 0 {
 		b.WriteString(",AUDIO=\"a\"")
 	}
 	b.WriteString("\nv.m3u8\n")
 	return b.String()
+}
+
+// codecs describes films with more than 8 bits, such as HDR. The player can find out about others by itself.
+func (f *film) codecs() string {
+	all := []string{}
+	switch {
+	case f.dolby:
+		all = append(all, "dvh1.05.06")
+	case f.picture.copied && f.picture.codec == "hevc" && f.profile == 2 && f.level > 0:
+		all = append(all, fmt.Sprintf("hvc1.2.4.L%d.B0", f.level))
+	case !f.picture.copied && (f.transfer == 16 || f.transfer == 18):
+		all = append(all, "hvc1.2.4.L153.B0")
+	default:
+		return ""
+	}
+	for _, t := range f.sounds {
+		name := "fLaC"
+		if t.copied {
+			name = map[string]string{"ac3": "ac-3", "eac3": "ec-3", "aac": "mp4a.40.2"}[t.codec]
+		}
+		if !slices.Contains(all, name) {
+			all = append(all, name)
+		}
+	}
+	return strings.Join(all, ",")
 }
 
 func (f *film) pieces(t *track) string {
@@ -295,14 +328,12 @@ var (
 	now    *film
 )
 
-// Open gets a file ready and returns the address for the player. av1 says whether this iPhone plays AV1, and hdr whether
-// to tell the player about HDR: it turns down films that say so when the screen can't show it.
-func Open(path string, av1, hdr bool) (string, error) {
+// Open gets a file ready and returns the address for the player. av1 says whether this iPhone plays AV1.
+func Open(path string, av1 bool) (string, error) {
 	f, err := look(path, av1)
 	if err != nil {
 		return "", err
 	}
-	f.hdr = hdr
 	// Only this iPhone can reach 127.0.0.1, and other apps can't guess the address.
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

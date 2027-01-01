@@ -20,7 +20,6 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
     private var inPicture = false, saved = Date.distantPast
     private let label = CaptionLabel(), wait = UIActivityIndicatorView(style: .large)
     private var converted = false // this one goes through the Go half
-    private var hdr = false // and says that it's HDR
 
     var lab: AVPlayer? { player }
     var isOpen: Bool { controller != nil }
@@ -69,7 +68,7 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         save()
         self.item = item
         saved = Date()
-        (converted, hdr) = (false, false)
+        converted = false
         label.cues = []
         let file = Self.file(of: item)
         player?.replaceCurrentItem(with: nil)
@@ -106,18 +105,18 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
             let silent = ["dtsc", "dtsh", "dtsl", "dtse", "dtsx", "mlpa"].map { $0.utf8.reduce(FourCharCode(0)) { $0 << 8 | FourCharCode($1) } }
             if formats.contains(where: { silent.contains($0.mediaSubType.rawValue) }) { return false }
         }
-        return !tracks.isEmpty
+        // A video without sound may have one that Apple's player doesn't even list.
+        return tracks.contains { $0.mediaType == .audio }
     }
 
-    private func convert(_ item: MediaItem, _ file: URL, hdr: Bool = AVPlayer.eligibleForHDRPlayback) async {
+    private func convert(_ item: MediaItem, _ file: URL) async {
         do {
-            let url = try await Engine.openReel(file, hdr: hdr)
+            let url = try await Engine.openReel(file)
             guard self.item?.id == item.id else {
                 if !converted { Engine.closeReel() } // closed in the meantime
                 return
             }
             converted = true
-            self.hdr = hdr
             await play(item, url)
         } catch {
             guard self.item?.id == item.id else { return }
@@ -173,13 +172,12 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         guard let controller, let player else { return }
         if let video = player.currentItem, video.status == .failed {
             let reason = video.error?.localizedDescription ?? ""
-            // Another chance: for a file that looked fine but isn't, or without the HDR label.
-            if let item, !converted || hdr {
-                let plain = converted, file = Self.file(of: item)
-                (converted, hdr) = (true, false)
+            // A file that looked fine but isn't gets a second chance.
+            if let item, !converted {
+                converted = true
                 player.replaceCurrentItem(with: nil)
                 wait.startAnimating()
-                Task { if plain { await convert(item, file, hdr: false) } else { await convert(item, file) } }
+                Task { await convert(item, Self.file(of: item)) }
                 return
             }
             close { Presenter.alert("Couldn't play it", reason) }
@@ -214,7 +212,7 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         watches = []
         (self.controller, player, item, captions, clock, ears, ended, inPicture) = (nil, nil, nil, nil, nil, nil, nil, false)
         if converted { Engine.closeReel() }
-        (converted, hdr) = (false, false)
+        converted = false
         // Back to the quiet mode that keeps the server running, or let go of the sound if it's off.
         ServerController.shared.soundIsFree()
         if controller.presentingViewController != nil { controller.dismiss(animated: true) { then?() } } else { then?() }

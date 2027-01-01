@@ -66,7 +66,7 @@ func get(t *testing.T, url string) []byte {
 }
 
 func check(t *testing.T, path string, frames int, length float64) {
-	url, err := Open(path, true, true)
+	url, err := Open(path, true)
 	if err != nil {
 		t.Fatal(err)
 	}
