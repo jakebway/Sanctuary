@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["Engine/**", "Scripts/build-engine.sh", "Sanctuary/App/Bridging.h", ".github/workflows/engine.yml"]
+    paths: ["Engine/**", "Scripts/build-engine.sh", "Scripts/build-reel.sh", "Sanctuary/App/Bridging.h", ".github/workflows/engine.yml"]
 
 permissions:
   contents: write
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   server:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -37,6 +37,24 @@ jobs:
       - run: python3 -m pip install --break-system-packages ziglang==0.17.1
       - run: cd Engine && go get tailscale.com@v1.106.8 && go mod tidy
       - run: cd Engine && go vet ./... && go test -v ./...
+      # The video reader takes a while to build and rarely changes, so it's kept between runs.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            build-reel
+            build-reel-host
+          key: reel-${{ hashFiles('Scripts/build-reel.sh') }}
+      - name: Build the video reader
+        run: |
+          [ -f build-reel/libSanctuaryReel.a ] || bash Scripts/build-reel.sh ios build-reel
+          [ -d build-reel-host/lib ] || bash Scripts/build-reel.sh host build-reel-host
+      - name: Test the video reader
+        run: |
+          command -v nasm ffmpeg || sudo timeout 300 apt-get install -yq nasm ffmpeg || true
+          cd Engine
+          export CGO_CFLAGS="-O2 -I$PWD/../build-reel-host/include"
+          export CGO_LDFLAGS="-L$PWD/../build-reel-host/lib -lavfilter -lavformat -lavcodec -lswresample -lswscale -lavutil -lm -lpthread"
+          go test -v -tags "reel reeltest" ./reel | grep -v "#EXT\|m4s"
       - run: bash Scripts/build-engine.sh
       - name: Publish to the engine branch
         run: |

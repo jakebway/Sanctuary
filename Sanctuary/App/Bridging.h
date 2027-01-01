@@ -17,3 +17,23 @@ void SanctuaryFree(char *text);
 typedef int32_t (*SanctuaryEar)(char *path, double start, double length, int32_t job);
 void SanctuarySetEar(SanctuaryEar ear);
 void SanctuaryHear(int32_t job, int16_t *samples, int32_t count);
+
+// Plays what Apple's player can't open. See Engine/reel/reel.h, which has the same two structs.
+char *SanctuaryReelOpen(char *path, int av1);
+void SanctuaryReelClose(void);
+typedef struct {
+	int32_t width, height, deep; // deep: 10 bits (P010), otherwise NV12
+	int32_t full, primaries, transfer, matrix; // the numbers of the H.273 standard, 2 = unknown
+	double fps;
+} SanctuaryFormat;
+typedef struct {
+	void *(*open)(const SanctuaryFormat *format, void *lane);
+	// Times are in 1/90000 s. fresh: this one must be complete in itself.
+	int32_t (*frame)(void *press, const uint8_t *y, int32_t yRow, const uint8_t *uv, int32_t uvRow, int64_t time, int32_t fresh);
+	int32_t (*finish)(void *press); // waits until every frame is out
+	void (*close)(void *press);
+	int32_t codec; // 0 for HEVC
+} SanctuaryPress;
+
+void SanctuarySetPress(void *press);
+void SanctuaryPressed(void *lane, void *data, int32_t size, int64_t time, int32_t fresh, void *extra, int32_t extraSize);

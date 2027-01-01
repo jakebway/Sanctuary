@@ -1,0 +1,237 @@
+package reel
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"math"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+	"unsafe"
+)
+
+type track struct {
+	name, codec, language, title string
+	stream, channels             int
+	copied, chosen               bool
+	mu                           sync.Mutex
+	lane                         unsafe.Pointer
+	closed                       bool
+}
+
+type film struct {
+	path          string
+	info          unsafe.Pointer
+	length, fps   float64
+	width, height int
+	transfer      int
+	picture       *track
+	sounds        []*track
+	starts        []float64 // where each piece starts
+	headMu        sync.Mutex
+	heads         map[string][]byte
+}
+
+// plan decides where the pieces start. A copied picture can only be cut at the marks.
+func (f *film) plan(marks []float64) {
+	f.starts = []float64{0}
+	if f.picture != nil && f.picture.copied && len(marks) > 0 {
+		f.starts[0] = marks[0]
+		for _, m := range marks[1:] {
+			if m >= f.starts[len(f.starts)-1]+5 && m < f.length {
+				f.starts = append(f.starts, m)
+			}
+		}
+		return
+	}
+	for at := 4.0; at < f.length-1; at += 4 {
+		f.starts = append(f.starts, at)
+	}
+}
+
+func (f *film) end(n int) float64 {
+	if n+1 < len(f.starts) {
+		return f.starts[n+1]
+	}
+	return math.Max(f.length, f.starts[n]+0.1)
+}
+
+func (f *film) track(name string) *track {
+	if f.picture != nil && f.picture.name == name {
+		return f.picture
+	}
+	for _, t := range f.sounds {
+		if t.name == name {
+			return t
+		}
+	}
+	return nil
+}
+
+func (f *film) index() string {
+	var b strings.Builder
+	b.WriteString("#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-INDEPENDENT-SEGMENTS\n")
+	names := map[string]bool{}
+	for _, t := range f.sounds {
+		name := t.title
+		if name == "" {
+			name = languageName(t.language)
+		}
+		name = strings.Map(func(r rune) rune {
+			if r == '"' || r < ' ' {
+				return -1
+			}
+			return r
+		}, name)
+		if name == "" {
+			name = "Sound"
+		}
+		for base, n := name, 2; names[name]; n++ {
+			name = fmt.Sprintf("%s %d", base, n)
+		}
+		names[name] = true
+		fmt.Fprintf(&b, "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",NAME=\"%s\"", name)
+		if code := languageCode(t.language); code != "" {
+			fmt.Fprintf(&b, ",LANGUAGE=\"%s\"", code)
+		}
+		yes := "NO"
+		if t.chosen {
+			yes = "YES"
+		}
+		fmt.Fprintf(&b, ",DEFAULT=%s,AUTOSELECT=YES,CHANNELS=\"%d\",URI=\"%s.m3u8\"\n", yes, t.channels, t.name)
+	}
+	fmt.Fprintf(&b, "#EXT-X-STREAM-INF:BANDWIDTH=20000000,RESOLUTION=%dx%d,FRAME-RATE=%.3f", f.width, f.height, f.fps)
+	switch f.transfer { // H.273: 16 is PQ, 18 is HLG
+	case 16:
+		b.WriteString(",VIDEO-RANGE=PQ")
+	case 18:
+		b.WriteString(",VIDEO-RANGE=HLG")
+	}
+	if len(f.sounds) > 0 {
+		b.WriteString(",AUDIO=\"a\"")
+	}
+	b.WriteString("\nv.m3u8\n")
+	return b.String()
+}
+
+func (f *film) pieces(t *track) string {
+	var b strings.Builder
+	longest := 1.0
+	for i := range f.starts {
+		longest = math.Max(longest, f.end(i)-f.starts[i])
+	}
+	fmt.Fprintf(&b, "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:%d\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-MAP:URI=\"%s/head.mp4\"\n", int(math.Ceil(longest)), t.name)
+	for i := range f.starts {
+		fmt.Fprintf(&b, "#EXTINF:%.5f,\n%s/%d.m4s\n", f.end(i)-f.starts[i], t.name, i)
+	}
+	b.WriteString("#EXT-X-ENDLIST\n")
+	return b.String()
+}
+
+func (f *film) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	path := strings.TrimPrefix(r.URL.Path, "/")
+	if list, ok := strings.CutSuffix(path, ".m3u8"); ok {
+		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+		if list == "index" {
+			fmt.Fprint(w, f.index())
+		} else if t := f.track(list); t != nil {
+			fmt.Fprint(w, f.pieces(t))
+		} else {
+			http.NotFound(w, r)
+		}
+		return
+	}
+	name, file, _ := strings.Cut(path, "/")
+	t := f.track(name)
+	if t == nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", map[bool]string{true: "video/mp4", false: "audio/mp4"}[t == f.picture])
+	if file == "head.mp4" {
+		f.headMu.Lock()
+		head := f.heads[name]
+		f.headMu.Unlock()
+		if head == nil {
+			if err := f.cut(r.Context(), t, 0, func(h, _ []byte) { head = append([]byte{}, h...) }); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			f.headMu.Lock()
+			f.heads[name] = head
+			f.headMu.Unlock()
+		}
+		w.Header().Set("Content-Length", strconv.Itoa(len(head)))
+		w.Write(head)
+		return
+	}
+	number, ok := strings.CutSuffix(file, ".m4s")
+	n, err := strconv.Atoi(number)
+	if !ok || err != nil || n < 0 || n >= len(f.starts) {
+		http.NotFound(w, r)
+		return
+	}
+	err = f.cut(r.Context(), t, n, func(_, piece []byte) {
+		w.Header().Set("Content-Length", strconv.Itoa(len(piece)))
+		w.Write(piece)
+	})
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
+// Only one film plays at a time.
+var (
+	mu     sync.Mutex
+	server *http.Server
+	now    *film
+)
+
+// Open gets a file ready and returns the address for the player. av1 says whether this iPhone plays AV1.
+func Open(path string, av1 bool) (string, error) {
+	f, err := look(path, av1)
+	if err != nil {
+		return "", err
+	}
+	// Only this iPhone can reach 127.0.0.1, and other apps can't guess the address.
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		f.free()
+		return "", err
+	}
+	secret := make([]byte, 16)
+	rand.Read(secret)
+	key := "/" + hex.EncodeToString(secret)
+	s := &http.Server{Handler: http.StripPrefix(key, f), ReadHeaderTimeout: 10 * time.Second}
+	Close()
+	mu.Lock()
+	server, now = s, f
+	mu.Unlock()
+	go s.Serve(l)
+	first := "index"
+	if f.picture == nil {
+		for _, t := range f.sounds {
+			if first == "index" || t.chosen {
+				first = t.name
+			}
+		}
+	}
+	return fmt.Sprintf("http://%s%s/%s.m3u8", l.Addr(), key, first), nil
+}
+
+// Close stops serving.
+func Close() {
+	mu.Lock()
+	s, f := server, now
+	server, now = nil, nil
+	mu.Unlock()
+	if s != nil {
+		s.Close() // ends the requests that are still going, and with them their cuts
+		f.free()
+	}
+}

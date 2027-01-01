@@ -11,6 +11,7 @@ struct SanctuaryApp: App {
         Font.loadOurs()
         Paths.prepare()
         Ear.lend()
+        Press.lend()
         // Also runs when iOS starts the app quietly in the background, so the server comes back by itself.
         ServerController.shared.restore()
         Lightener.shared.start()

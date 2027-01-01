@@ -14,8 +14,9 @@ final class LibraryStore: ObservableObject {
     private var coverless: Set<String> = []
     private var drawing = false
 
-    nonisolated static let videoTypes: Set = ["mp4", "m4v", "mov", "mkv", "webm", "ts", "m2ts", "mts", "avi", "wmv", "mpg", "mpeg"]
-    nonisolated static let musicTypes: Set = ["mp3", "m4a", "m4b", "aac", "flac", "wav", "ogg", "opus"]
+    nonisolated static let videoTypes: Set = ["mp4", "m4v", "mov", "mkv", "webm", "ts", "m2ts", "mts", "avi", "wmv", "mpg", "mpeg",
+                                               "vob", "flv", "f4v", "3gp", "asf", "divx", "ogv", "rm", "rmvb"]
+    nonisolated static let musicTypes: Set = ["mp3", "m4a", "m4b", "aac", "flac", "wav", "ogg", "opus", "wma", "aif", "aiff"]
     nonisolated static let subtitleTypes: Set = ["srt", "vtt", "ass", "ssa"]
 
     func reload() {

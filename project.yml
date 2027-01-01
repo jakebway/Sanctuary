@@ -51,6 +51,8 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         UIFileSharingEnabled: true
         UIBackgroundModes: [audio, location]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         NSLocationWhenInUseUsageDescription: Used only to keep your media server awake in the background. Your location is never saved or sent.
         NSLocationAlwaysAndWhenInUseUsageDescription: Always Allow lets iOS keep your media server running, and reopen it if it gets closed. Your location is never saved or sent.
         CFBundleDocumentTypes:

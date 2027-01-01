@@ -35,8 +35,9 @@ type Item struct {
 var kinds = map[string]string{
 	".mp4": "video", ".m4v": "video", ".mov": "video", ".mkv": "video", ".webm": "video", ".ts": "video",
 	".m2ts": "video", ".mts": "video", ".avi": "video", ".wmv": "video", ".mpg": "video", ".mpeg": "video",
+	".vob": "video", ".flv": "video", ".f4v": "video", ".3gp": "video", ".asf": "video", ".divx": "video", ".ogv": "video", ".rm": "video", ".rmvb": "video",
 	".mp3": "music", ".m4a": "music", ".aac": "music", ".flac": "music", ".wav": "music", ".ogg": "music", ".opus": "music",
-	".m4b": "music",
+	".m4b": "music", ".wma": "music", ".aif": "music", ".aiff": "music",
 }
 
 // Library is the folder of media. Scans are cached for a few seconds.

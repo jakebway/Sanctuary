@@ -9,3 +9,5 @@ build-ipa.log
 Sanctuary/Info.plist
 TV/build/
 TV/.gradle/
+build-reel/
+build-reel-host/

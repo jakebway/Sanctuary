@@ -1,4 +1,5 @@
 import Foundation
+import VideoToolbox
 
 /// What the Go half reports. See Status in Engine/node/node.go.
 struct EngineStatus: Decodable, Equatable {
@@ -103,6 +104,24 @@ enum Engine {
     static func ask<T: Decodable>(_ type: T.Type, _ method: String, _ path: String, _ body: String = "") async throws -> T {
         try JSONDecoder().decode(type, from: await ask(method, path, body))
     }
+
+    /// The address where Apple's player can play a file that it can't open itself.
+    static func openReel(_ file: URL) async throws -> URL {
+        struct Answer: Decodable { let url: String?; let error: String? }
+        struct Refusal: LocalizedError { let errorDescription: String? }
+        let answer: Answer? = await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let text = pass(file.path) { SanctuaryReelOpen($0, VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1) ? 1 : 0) }
+                guard let text else { return done.resume(returning: nil) }
+                defer { SanctuaryFree(text) }
+                done.resume(returning: try? JSONDecoder().decode(Answer.self, from: Data(bytes: text, count: strlen(text))))
+            }
+        }
+        guard let url = answer?.url.flatMap(URL.init(string:)) else { throw Refusal(errorDescription: answer?.error ?? "Something went wrong.") }
+        return url
+    }
+
+    static func closeReel() { DispatchQueue.global(qos: .utility).async { SanctuaryReelClose() } }
 
     private static func pass<T>(_ text: String, _ body: (UnsafeMutablePointer<CChar>) -> T) -> T {
         let copy = strdup(text)!

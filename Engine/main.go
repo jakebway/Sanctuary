@@ -3,6 +3,7 @@
 package main
 
 /*
+#include <stdint.h>
 #include <stdlib.h>
 */
 import "C"
@@ -15,6 +16,7 @@ import (
 
 	"sanctuary/media"
 	"sanctuary/node"
+	"sanctuary/reel"
 )
 
 var (
@@ -134,6 +136,33 @@ func site(config *C.char) *media.Server {
 		offline.Ear = listenTo
 	}
 	return offline
+}
+
+// SanctuaryReelOpen gets a file ready that Apple's player can't open itself. av1 is 1 if this iPhone plays AV1. The
+// answer is {"url": "..."} for the player, or {"error": "..."}. It can take a while for files without an index.
+//
+//export SanctuaryReelOpen
+func SanctuaryReelOpen(path *C.char, av1 C.int) *C.char {
+	url, err := reel.Open(C.GoString(path), av1 != 0)
+	if err != nil {
+		return text(map[string]string{"error": err.Error()})
+	}
+	return text(map[string]string{"url": url})
+}
+
+//export SanctuaryReelClose
+func SanctuaryReelClose() { reel.Close() }
+
+// SanctuarySetPress lends the iPhone's video chip, as a SanctuaryPress.
+//
+//export SanctuarySetPress
+func SanctuarySetPress(press unsafe.Pointer) { reel.SetPress(press) }
+
+// SanctuaryPressed takes a packed frame from the press.
+//
+//export SanctuaryPressed
+func SanctuaryPressed(lane, data unsafe.Pointer, size C.int32_t, time C.int64_t, fresh C.int32_t, extra unsafe.Pointer, extraSize C.int32_t) {
+	reel.Pressed(lane, data, int32(size), int64(time), int32(fresh), extra, int32(extraSize))
 }
 
 //export SanctuarySetPassword
