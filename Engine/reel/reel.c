@@ -137,6 +137,15 @@ int reelLook(const char *path, int av1, ReelInfo *info, volatile int *stop) {
 	int room = 0, lead = info->video >= 0 ? info->video : info->sound[0].index;
 	AVStream *s = f->streams[lead];
 	s->discard = AVDISCARD_DEFAULT;
+	if (info->copied && is(f, "mov")) { // these always have an index, with the times of decoding
+		int n = avformat_index_get_entries_count(s);
+		for (int i = 0; i < n; i++) {
+			const AVIndexEntry *x = avformat_index_get_entry(s, i);
+			if (x->flags & AVINDEX_KEYFRAME && !(x->flags & AVINDEX_DISCARD_FRAME)) if ((e = addMark(info, &room, x->timestamp * av_q2d(s->time_base) - zero)) < 0) goto out;
+		}
+		if (info->marks && info->length > 0) goto out;
+		info->marks = 0;
+	}
 	if (info->copied && is(f, "matroska")) {
 		av_seek_frame(f, lead, s->start_time == AV_NOPTS_VALUE ? 0 : s->start_time, AVSEEK_FLAG_BACKWARD); // reads the index
 		int n = avformat_index_get_entries_count(s);
@@ -397,13 +406,13 @@ static int later(const void *a, const void *b) {
 static int copyPicture(Lane *l, double start, double end, int last) {
 	double half = 0.5 / l->fps;
 	if (half > 0.004) half = 0.004; // marks come from the same clock, so they match almost exactly
-	int fresh = l->next != start, e;
+	int fresh = l->next != start, byDecoding = is(l->in, "mov"), e;
 	if (fresh && (e = jump(l, is(l->in, "mpegts") ? start - 3 : start + 0.0005)) < 0) return e;
 	while (!(e = pull(l))) {
 		AVPacket *p = l->packet;
 		if (p->pts == AV_NOPTS_VALUE) p->pts = p->dts;
 		if (p->pts == AV_NOPTS_VALUE) continue;
-		double at = seconds(l, p->pts);
+		double at = seconds(l, byDecoding && p->dts != AV_NOPTS_VALUE ? p->dts : p->pts);
 		if (p->flags & AV_PKT_FLAG_KEY) {
 			if (!last && at >= end - half) { l->held = 1; break; }
 			if (!l->queued && at < start - half) continue;
@@ -583,6 +592,8 @@ static int pressPicture(Lane *l, double start, double end, int last) {
 	if (e < 0) return e;
 	if (l->pressError) return l->pressError;
 	int64_t frame = llrint(90000 / l->fps), edge = llrint((end + SHIFT) * 90000);
+	if (l->decoded && l->filtered->pts != AV_NOPTS_VALUE) // the last one stays until the next piece's first
+		edge = llrint((l->filtered->pts * av_q2d(av_buffersink_get_time_base(l->graphOut)) - l->zero + SHIFT) * 90000);
 	for (int i = 0; i < l->queued; i++) {
 		AVPacket *p = l->queue[i];
 		p->duration = i + 1 < l->queued ? l->queue[i + 1]->pts - p->pts : last ? frame : FFMAX(edge - p->pts, 1);

@@ -29,41 +29,26 @@ struct SanctuaryApp: App {
                 .onAppear { if !Self.begun { Self.begun = true; Task { @MainActor in
                     func rest(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
                     func say(_ s: String) { fputs(s + "\n", stderr) }
+                    func state() async {
+                        guard let p = Player.shared.lab, let v = p.currentItem else { return say("   nothing open") }
+                        let g = try? await v.asset.loadMediaSelectionGroup(for: .legible)
+                        let o = g.flatMap { v.currentMediaSelection.selectedMediaOption(in: $0) }
+                        say("   at \(p.currentTime().seconds) rate \(p.timeControlStatus.rawValue) menu \(g?.options.map { "\($0.displayName)|\(Player.labTitle($0) ?? "-")" } ?? []) ticked \(o?.displayName ?? "none") store \(Player.shared.labChosen)")
+                    }
                     await rest(12)
-                    for item in library.items.filter({ i in ["/02", "/05", "/08", "/10", "/13", "/14"].contains { i.file.contains($0) } }).sorted(by: { $0.file < $1.file }) {
-                        say("LAB \(item.file) hdr \(AVPlayer.eligibleForHDRPlayback)")
-                        let begin = Date()
+                    _ = try? await Engine.ask("POST", "/api/choices", "{\"caption-auto\": true, \"caption-language\": \"en\"}")
+                    for item in library.items.sorted(by: { $0.file < $1.file }) where item.file.contains("/13") || item.file.contains("/15") || item.file.contains("/08") {
+                        say("LAB \(item.file)")
                         Player.shared.open(item)
-                        var ready = 0.0
-                        for _ in 0..<150 {
-                            await rest(0.1)
-                            if let p = Player.shared.lab, p.currentTime().seconds > 0.2 { ready = Date().timeIntervalSince(begin); break }
-                        }
-                        await rest(5)
-                        let p = Player.shared.lab, v = p?.currentItem
-                        say("   began after \(ready), at \(p?.currentTime().seconds ?? -1), rate \(p?.timeControlStatus.rawValue ?? -1), length \(v?.duration.seconds ?? -1), size \(v?.presentationSize ?? .zero), status \(v?.status.rawValue ?? -1), converted \(!((v?.asset as? AVURLAsset)?.url.isFileURL ?? true))")
-                        say("LABSHOT \(item.file)")
-                        await rest(3)
-                        if item.isVideo, let v {
-                            let t = Date()
-                            if v.status == .readyToPlay { _ = await v.seek(to: CMTime(seconds: 41, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
-                            await rest(0.1)
-                            for _ in 0..<100 { if (p?.currentTime().seconds ?? 0) > 41.3 { break }; await rest(0.1) }
-                            say("   jumped in \(Date().timeIntervalSince(t)), at \(p?.currentTime().seconds ?? -1)")
-                            say("LABSHOT \(item.file)-jump")
-                            await rest(4)
-                            say("   later at \(p?.currentTime().seconds ?? -1)")
-                            if let g = try? await v.asset.loadMediaSelectionGroup(for: .audible) { say("   sounds \(g.options.map(\.displayName))") }
-                            if v.status == .readyToPlay { _ = await v.seek(to: CMTime(seconds: 57.5, preferredTimescale: 600)) }
-                            await rest(6)
-                            say("   ended and closed: \(!Player.shared.isOpen)")
-                        }
-                        for e in v?.errorLog()?.events ?? [] { say("   ERROR \(e.errorStatusCode) \(e.errorDomain) \(e.errorComment ?? "") \(e.uri ?? "")") }
-                        if let e = v?.error { say("   FAILED \(e)") }
-                        Presenter.top()?.dismiss(animated: false)
-                        await rest(3)
-                        Presenter.top()?.dismiss(animated: false)
-                        await rest(1)
+                        for _ in 0..<200 { await rest(0.1); if let p = Player.shared.lab, p.currentTime().seconds > 0.2, p.timeControlStatus == .playing { break } }
+                        await rest(4); await state(); say("LABSHOT \(item.file)-a"); await rest(4)
+                        guard let v = Player.shared.lab?.currentItem, let g = try? await v.asset.loadMediaSelectionGroup(for: .legible), g.options.count > 1 else { Presenter.top()?.dismiss(animated: false); await rest(3); continue }
+                        _ = await v.seek(to: CMTime(seconds: 41, preferredTimescale: 600)); await rest(3); await state(); say("LABSHOT \(item.file)-b"); await rest(3)
+                        v.select(g.options[1], in: g); await rest(3); await state(); say("LABSHOT \(item.file)-c"); await rest(3)
+                        v.select(nil, in: g); await rest(2); await state()
+                        v.select(g.options.last, in: g); await rest(4); await state(); say("LABSHOT \(item.file)-d"); await rest(3)
+                        Presenter.top()?.dismiss(animated: true); await rest(3); await state()
+                        Presenter.top()?.dismiss(animated: false); await rest(3); say("   closed \(!Player.shared.isOpen)")
                     }
                     say("LAB done")
                 } } }

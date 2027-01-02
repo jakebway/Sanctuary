@@ -105,13 +105,15 @@ enum Engine {
         try JSONDecoder().decode(type, from: await ask(method, path, body))
     }
 
-    /// The address where Apple's player can play a file that it can't open itself.
-    static func openReel(_ file: URL) async throws -> URL {
+    /// The address where Apple's player can play a file that it can't open itself, or that has captions for its menu.
+    static func openReel(_ file: URL, id: String, captions: [ReelCaption]) async throws -> URL {
+        let list = (try? JSONEncoder().encode(captions)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+        let config = Engine.config, av1: Int32 = VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1) ? 1 : 0
         struct Answer: Decodable { let url: String?; let error: String? }
         struct Refusal: LocalizedError { let errorDescription: String? }
         let answer: Answer? = await withCheckedContinuation { done in
             DispatchQueue.global(qos: .userInitiated).async {
-                let text = pass(file.path) { SanctuaryReelOpen($0, VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1) ? 1 : 0) }
+                let text = pass(config) { c in pass(id) { i in pass(file.path) { f in pass(list) { l in SanctuaryReelOpen(c, i, f, av1, l) } } } }
                 guard let text else { return done.resume(returning: nil) }
                 defer { SanctuaryFree(text) }
                 done.resume(returning: try? JSONDecoder().decode(Answer.self, from: Data(bytes: text, count: strlen(text))))
@@ -138,4 +140,9 @@ enum Engine {
             }
         }
     }
+}
+
+/// One line in the player's own Subtitles menu.
+struct ReelCaption: Encodable, Equatable {
+    let key: String, name: String, language: String, chosen: Bool, apart: Bool, shift: Double
 }

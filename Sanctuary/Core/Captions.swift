@@ -57,27 +57,30 @@ final class CaptionStore: ObservableObject {
     @Published private(set) var size = 1.0
     private(set) var language = "en"
     private var turn = 0
+    private(set) var version = 0 // goes up when the words or their timing change
+    var wantsWords = false // only for showing them without the player's help
 
     init(item: MediaItem) { self.item = item }
 
     var languageName: String { Language.name(language) }
 
-    /// Same choice as last time, here or on the website. Otherwise finds some, if that's on and searching is wanted.
-    func load(search: Bool) async {
+    /// What's here and what was chosen last time, here or on the website. Quick, and looks nothing up.
+    func prepare() async {
         await readChoices()
         await readList()
         let before = choices["caption-\(item.id)"] as? String
-        if before == "off" { return }
-        if let same = list.first(where: { $0.key == before }) {
-            await choose(same, remember: false)
-            await fit(same)
-        } else if automatic, let here = list.first(where: { Language.plain($0.lang) == language }) {
-            await choose(here, remember: false)
-            await fit(here)
-        } else if automatic, search {
-            await find()
-        }
+        let pick = before == "off" ? nil : list.first { $0.key == before } ?? (automatic ? list.first { Language.plain($0.lang) == language } : nil)
+        await choose(pick, remember: false)
     }
+
+    /// The same, then checks the timing. If there are none yet, finds some, if that's on and searching is wanted.
+    func load(search: Bool) async {
+        await prepare()
+        if let chosen { await fit(chosen) }
+        else if automatic, search, choices["caption-\(item.id)"] as? String != "off" { await find() }
+    }
+
+    func shift(of caption: Caption) -> Double { choices["caption-shift-\(item.id)-\(caption.key)"] as? Double ?? 0 }
 
     func choose(_ caption: Caption?, remember: Bool = true) async {
         turn += 1
@@ -85,10 +88,10 @@ final class CaptionStore: ObservableObject {
         chosen = caption
         cues = []
         if remember { await set("caption-\(item.id)", caption?.key ?? "off") }
-        guard let caption else { return }
+        guard wantsWords, let caption else { return }
         do {
             let text = String(decoding: try await Engine.ask("GET", "/captions/\(item.id)/\(caption.key)"), as: UTF8.self)
-            let shift = choices["caption-shift-\(item.id)-\(caption.key)"] as? Double ?? 0
+            let shift = shift(of: caption)
             let read = await Task.detached { Self.parse(text, shift: shift) }.value
             if mine == turn { cues = read }
         } catch {
@@ -125,6 +128,7 @@ final class CaptionStore: ObservableObject {
         struct Answer: Decodable { let key: String }
         let answer = try await Engine.ask(Answer.self, "POST", "/api/online/\(item.id)/\(found.id)")
         await readList()
+        version += 1
         guard let kept = list.first(where: { $0.key == answer.key }) else { throw CocoaError(.fileNoSuchFile) }
         await choose(kept)
         return kept
@@ -166,6 +170,7 @@ final class CaptionStore: ObservableObject {
         if let done = caption.synced { return done }
         guard let timing = try? await Engine.ask(Caption.Timing.self, "POST", "/api/sync/\(item.id)/\(caption.key)") else { return nil }
         guard timing.sure else { return timing }
+        version += 1
         await set("caption-shift-\(item.id)-\(caption.key)", nil)
         if chosen?.key == caption.key { await choose(caption, remember: false) }
         return timing
@@ -174,6 +179,7 @@ final class CaptionStore: ObservableObject {
     private func forget(_ caption: Caption) async {
         _ = try? await Engine.ask("DELETE", "/api/captions/\(item.id)/\(caption.key)")
         list.removeAll { $0.key == caption.key }
+        version += 1
     }
 
     // MARK: Choices, shared with the website

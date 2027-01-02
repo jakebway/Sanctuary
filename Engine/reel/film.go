@@ -90,7 +90,17 @@ func (f *film) steady(ctx context.Context, t *track, n int) (head, piece []byte,
 	}
 }
 
+// Text is one set of captions for the player's own menu. Read gives them in WebVTT when they're asked for.
+type Text struct {
+	Name, Language string
+	Chosen         bool
+	Apart          bool    // never picked by the player itself
+	Shift          float64 // seconds to show them later
+	Read           func() (string, error)
+}
+
 type film struct {
+	texts          []Text
 	path           string
 	info           unsafe.Pointer
 	length, fps    float64
@@ -156,12 +166,7 @@ func (f *film) index() string {
 		if name == "" {
 			name = languageName(t.language)
 		}
-		name = strings.Map(func(r rune) rune {
-			if r == '"' || r < ' ' {
-				return -1
-			}
-			return r
-		}, name)
+		name = clean(name)
 		if name == "" {
 			name = "Sound"
 		}
@@ -179,6 +184,21 @@ func (f *film) index() string {
 		}
 		fmt.Fprintf(&b, ",DEFAULT=%s,AUTOSELECT=YES,CHANNELS=\"%d\",URI=\"%s.m3u8\"\n", yes, t.channels, t.name)
 	}
+	for i, t := range f.texts {
+		yes := "NO"
+		if t.Chosen {
+			yes = "YES"
+		}
+		fmt.Fprintf(&b, "#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"s\",NAME=\"%s\"", clean(t.Name))
+		if t.Language != "" {
+			fmt.Fprintf(&b, ",LANGUAGE=\"%s\"", clean(t.Language))
+		}
+		auto := "YES"
+		if t.Apart {
+			auto = "NO"
+		}
+		fmt.Fprintf(&b, ",DEFAULT=%s,AUTOSELECT=%s,FORCED=NO,URI=\"s%d.m3u8\"\n", yes, auto, i)
+	}
 	fmt.Fprintf(&b, "#EXT-X-STREAM-INF:BANDWIDTH=20000000,RESOLUTION=%dx%d,FRAME-RATE=%.3f", f.width, f.height, f.fps)
 	switch { // H.273: 16 is PQ, 18 is HLG
 	case f.transfer == 16 || f.dolby:
@@ -192,8 +212,53 @@ func (f *film) index() string {
 	if len(f.sounds) > 0 {
 		b.WriteString(",AUDIO=\"a\"")
 	}
+	if len(f.texts) > 0 {
+		b.WriteString(",SUBTITLES=\"s\"")
+	}
 	b.WriteString("\nv.m3u8\n")
 	return b.String()
+}
+
+func clean(name string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '"' || r < ' ' {
+			return -1
+		}
+		return r
+	}, name)
+}
+
+// serveText answers for s0.m3u8, which is the list for the first captions, and s0.vtt, all of their words.
+func (f *film) serveText(w http.ResponseWriter, path string) bool {
+	name, kind, _ := strings.Cut(path, ".")
+	number, ok := strings.CutPrefix(name, "s")
+	n, err := strconv.Atoi(number)
+	if !ok || err != nil || n < 0 || n >= len(f.texts) {
+		return false
+	}
+	if kind == "m3u8" {
+		long := f.end(len(f.starts)-1) - f.starts[0]
+		fmt.Fprintf(w, "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:%d\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXTINF:%.5f,\ns%d.vtt\n#EXT-X-ENDLIST\n", int(math.Ceil(long)), long, n)
+		return true
+	}
+	if kind != "vtt" {
+		return false
+	}
+	w.Header().Set("Content-Type", "text/vtt; charset=utf-8")
+	w.WriteHeader(http.StatusOK) // right away, since captions inside a large file take a moment
+	http.NewResponseController(w).Flush()
+	text, err := f.texts[n].Read()
+	if err != nil {
+		panic(http.ErrAbortHandler)
+	}
+	// The film's own zero is at 10 seconds in the pieces (SHIFT in reel.c).
+	zero, early := 10+f.texts[n].Shift, 0.0
+	if zero < 0 {
+		zero, early = 0, -zero
+	}
+	_, rest, _ := strings.Cut(strings.ReplaceAll(text, "\r", ""), "\n")
+	fmt.Fprintf(w, "WEBVTT\nX-TIMESTAMP-MAP=MPEGTS:%d,LOCAL:%02d:%02d:%06.3f\n\n%s", int64(zero*90000), int(early)/3600, int(early)/60%60, math.Mod(early, 60), strings.TrimLeft(rest, "\n"))
+	return true
 }
 
 // codecs describes films with more than 8 bits, such as HDR. The player can find out about others by itself.
@@ -246,9 +311,14 @@ func (f *film) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprint(w, f.index())
 		} else if t := f.track(list); t != nil {
 			fmt.Fprint(w, f.pieces(t))
+		} else if f.serveText(w, path) {
+			return
 		} else {
 			http.NotFound(w, r)
 		}
+		return
+	}
+	if f.serveText(w, path) {
 		return
 	}
 	name, file, _ := strings.Cut(path, "/")
@@ -326,11 +396,12 @@ var (
 )
 
 // Open gets a file ready and returns the address for the player. av1 says whether this iPhone plays AV1.
-func Open(path string, av1 bool) (string, error) {
+func Open(path string, av1 bool, texts []Text) (string, error) {
 	f, err := look(path, av1)
 	if err != nil {
 		return "", err
 	}
+	f.texts = texts
 	// Only this iPhone can reach 127.0.0.1, and other apps can't guess the address.
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
