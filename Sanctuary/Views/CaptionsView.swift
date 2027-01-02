@@ -3,6 +3,7 @@ import SwiftUI
 /// Chooses captions for one video. The website shows the same ones.
 struct CaptionsView: View {
     @StateObject private var captions: CaptionStore
+    @State private var doomed: String? // asks once more before deleting these
 
     init(item: MediaItem) { _captions = StateObject(wrappedValue: CaptionStore(item: item)) }
 
@@ -19,14 +20,25 @@ struct CaptionsView: View {
                 row("Off", nil, on: captions.chosen == nil) { await captions.choose(nil) }
                 ForEach(captions.list) { caption in
                     Divider()
-                    row(caption.label, note(caption), on: captions.chosen?.key == caption.key) { await captions.choose(caption) }
+                    if doomed == caption.key { confirm(caption) } else {
+                        HStack(spacing: 4) {
+                            row(caption.label, note(caption), on: captions.chosen?.key == caption.key) { await captions.choose(caption) }
+                            if captions.canDelete(caption) {
+                                Button { withAnimation(.snappy) { doomed = caption.key } } label: {
+                                    Image(systemName: "trash").foregroundStyle(Theme.quiet).frame(width: 44, height: 44).contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Delete \(caption.label), \(caption.name)")
+                            }
+                        }
+                    }
                 }
             }
             if !captions.busy.isEmpty {
                 HStack(spacing: 10) { ProgressView(); Text(captions.busy) }.foregroundStyle(Theme.quiet)
             }
             if !captions.problem.isEmpty { Text(captions.problem).foregroundStyle(Theme.warn) }
-            if let online = captions.online {
+            if let online = captions.online?.filter({ found in !captions.list.contains { $0.source == "found" && $0.name == found.release } }) {
                 if !online.isEmpty {
                     Card {
                         Text("Online").font(.text(18, .semibold, .headline))
@@ -42,6 +54,18 @@ struct CaptionsView: View {
             }
         }
         .task { await captions.load(search: false) }
+    }
+
+    private func confirm(_ caption: Caption) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Delete these captions?").font(.text(17, .semibold))
+            if let note = note(caption), !note.isEmpty { Text(note).font(.text(14, .medium, .footnote)).foregroundStyle(Theme.quiet) }
+            HStack(spacing: 24) {
+                Button("Delete", role: .destructive) { Task { await captions.delete(caption); withAnimation(.snappy) { doomed = nil } } }.foregroundStyle(.red)
+                Button("Keep") { withAnimation(.snappy) { doomed = nil } }.foregroundStyle(Theme.accent)
+            }
+            .font(.text(17, .semibold)).buttonStyle(.plain).frame(minHeight: 44)
+        }
     }
 
     private func note(_ caption: Caption) -> String? {
