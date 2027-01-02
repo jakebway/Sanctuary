@@ -214,7 +214,7 @@ func (f *film) index() string {
 	if len(f.texts) > 0 {
 		b.WriteString(",SUBTITLES=\"s\"")
 	}
-	b.WriteString("\nv.m3u8\n")
+	b.WriteString(",CLOSED-CAPTIONS=NONE\nv.m3u8\n")
 	return b.String()
 }
 
