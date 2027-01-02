@@ -56,10 +56,21 @@ struct SettingsView: View {
 }
 
 /// A scrolling sheet with its Done button at the bottom, clear of the Duo's camera.
+private struct ClosePage: EnvironmentKey { static let defaultValue: (() -> Void)? = nil }
+
+extension EnvironmentValues {
+    /// For a page that isn't a sheet, such as the captions on top of the player.
+    var closePage: (() -> Void)? {
+        get { self[ClosePage.self] }
+        set { self[ClosePage.self] = newValue }
+    }
+}
+
 struct SheetPage<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.closePage) private var closePage
 
     var body: some View {
         ScrollView {
@@ -72,7 +83,7 @@ struct SheetPage<Content: View>: View {
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom) {
-            BigButton(title: "Done") { dismiss() }
+            BigButton(title: "Done") { if let closePage { closePage() } else { dismiss() } }
                 .padding(.horizontal, 20).padding(.vertical, 10)
                 .frame(maxWidth: 600)
                 .frame(maxWidth: .infinity)
