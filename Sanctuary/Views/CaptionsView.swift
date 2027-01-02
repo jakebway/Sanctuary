@@ -58,7 +58,7 @@ struct CaptionsView: View {
 
     private func confirm(_ caption: Caption) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Delete these captions?").font(.text(17, .semibold))
+            Text("Delete \(caption.label)?").font(.text(17, .semibold))
             if let note = note(caption), !note.isEmpty { Text(note).font(.text(14, .medium, .footnote)).foregroundStyle(Theme.quiet) }
             HStack(spacing: 24) {
                 Button("Delete", role: .destructive) { Task { await captions.delete(caption); withAnimation(.snappy) { doomed = nil } } }.foregroundStyle(.red)

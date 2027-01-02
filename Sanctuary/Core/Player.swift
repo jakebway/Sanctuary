@@ -116,11 +116,12 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         if let captions, !captions.list.isEmpty || !menu.isEmpty, !(opens && (turned || onTV || plain)) {
             var names: Set<String> = [Self.more]
             for caption in captions.list {
-                var name = caption.label, n = 2
-                while !names.insert(name).inserted { name = "\(caption.label) \(n)"; n += 1 }
-                // The menu shows the language if it knows it, and then two in English would look the same.
-                list.append(ReelCaption(key: caption.key, name: name, language: name == caption.label ? Language.plain(caption.lang) : "", chosen: captions.chosen?.key == caption.key,
-                                        apart: name != caption.label, shift: captions.shift(of: caption)))
+                // The menu shows the language if it knows it, so only the first ones in each language tell it.
+                let language = Language.plain(caption.lang), first = !language.isEmpty && names.insert(Language.name(language)).inserted
+                var name = first ? Language.name(language) : caption.label, n = 2
+                while !first, !names.insert(name).inserted { name = "\(caption.label) \(n)"; n += 1 }
+                list.append(ReelCaption(key: caption.key, name: name, language: first ? language : "", chosen: captions.chosen?.key == caption.key,
+                                        apart: !first, shift: captions.shift(of: caption)))
             }
             list.append(ReelCaption(key: "", name: Self.more, language: "", chosen: false, apart: true, shift: 0))
         }
