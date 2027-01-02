@@ -22,6 +22,7 @@ func TestFilms(t *testing.T) {
 	picture := "testsrc2=size=320x180:rate=24000/1001:duration=20"
 	for name, how := range map[string]string{
 		"h264.mkv":  "-map 0 -map 1 -map 1 -c:v libx264 -preset ultrafast -bf 3 -g 60 -c:a:0 ac3 -c:a:1 flac -metadata:s:a:0 language=eng -metadata:s:a:1 language=ger",
+		"plain.mp4": "-map 0 -map 1 -c:v libx264 -preset ultrafast -bf 3 -g 60 -c:a aac",
 		"aac.mkv":   "-map 0 -map 1 -c:v libx264 -preset ultrafast -c:a aac",
 		"blind.mkv": "-map 0 -map 1 -c:v libx264 -preset ultrafast -g 48 -c:a aac -live 1",
 		"divx.avi":  "-map 0 -map 1 -c:v mpeg4 -bf 2 -c:a mp3",
@@ -66,7 +67,7 @@ func get(t *testing.T, url string) []byte {
 }
 
 func check(t *testing.T, path string, frames int, length float64) {
-	url, err := Open(path, true)
+	url, err := Open(path, true, []Text{{Name: "English", Language: "en", Chosen: true, Read: func() (string, error) { return "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n", nil }}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,6 +75,11 @@ func check(t *testing.T, path string, frames int, length float64) {
 	f := now
 	base := url[:strings.LastIndex(url, "/")+1]
 	t.Logf("%.2f s, %d pieces\n%s", f.length, len(f.starts), get(t, url))
+	if f.picture != nil {
+		if got := string(get(t, base+"s0.vtt")); got != "WEBVTT\nX-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000\n\n00:00:01.000 --> 00:00:02.000\nHello\n" || !strings.Contains(string(get(t, base+"s0.m3u8")), "s0.vtt") {
+			t.Errorf("captions: %q", got)
+		}
+	}
 	for _, k := range append([]*track{f.picture}, f.sounds...) {
 		if k == nil {
 			continue

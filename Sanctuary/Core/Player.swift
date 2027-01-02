@@ -1,10 +1,12 @@
 import AVKit
 import Combine
+import SwiftUI
 import UIKit
 
 /// Plays videos and songs right here, in the player every iPhone app uses. Your place, captions and choices are the
 /// same ones the website uses. What Apple's player can't open, such as MKV, AVI or WMV, is turned into something it can
-/// while you watch (see Engine/reel).
+/// while you watch (see Engine/reel). Videos with captions go the same way, so that the captions are in the player's
+/// own Subtitles menu.
 @MainActor
 final class Player: NSObject, AVPlayerViewControllerDelegate {
     static let shared = Player()
@@ -20,6 +22,12 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
     private var inPicture = false, saved = Date.distantPast
     private let label = CaptionLabel(), wait = UIActivityIndicatorView(style: .large)
     private var converted = false // this one goes through the Go half
+    private var menu: [ReelCaption] = [], menuVersion = 0 // the captions that the player knows about
+    private var choosing: NSObjectProtocol?, route: NSObjectProtocol?
+    private var onTV = false // over AirPlay
+    private var plain = false // the captions' way didn't work for this one
+    private var paused = false // stays that way after starting again
+    private static let more = "Find more captions"
 
     var isOpen: Bool { controller != nil }
 
@@ -55,6 +63,10 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
             MainActor.assumeIsolated { self?.label.show(at: time.seconds) }
         }
         clock = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in MainActor.assumeIsolated { Player.shared.tick() } }
+        onTV = Self.airPlays
+        route = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { Player.shared.routeChanged() }
+        }
         show(item)
         Presenter.top()?.present(controller, animated: true)
     }
@@ -68,62 +80,166 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         self.item = item
         saved = Date()
         converted = false
+        (menu, menuVersion, plain, paused) = ([], 0, false, false)
         label.cues = []
-        let file = Self.file(of: item)
         player?.replaceCurrentItem(with: nil)
         wait.startAnimating()
-        Task {
-            if await Self.opens(file) { await play(item, file) } else { await convert(item, file) }
-        }
-
         watches = []
         captions = nil
-        guard item.isVideo else { return }
+        guard item.isVideo else { Task { await start(item) }; return }
         let captions = CaptionStore(item: item)
         self.captions = captions
         captions.$cues.combineLatest(captions.$size).receive(on: DispatchQueue.main).sink { [weak self] cues, size in
             MainActor.assumeIsolated {
-                self?.label.scale = size
-                self?.label.cues = cues
+                guard let self else { return }
+                self.label.scale = size
+                self.label.cues = self.menu.isEmpty ? cues : []
             }
         }.store(in: &watches)
-        Task { await captions.load(search: true) }
+        Task {
+            await captions.prepare()
+            await start(item)
+            await captions.load(search: true) // may find some, or correct their timing
+            await refresh()
+        }
+    }
+
+    /// Plays the file itself if that's possible, which is the quickest and works with AirPlay, or else by way of the Go half.
+    private func start(_ item: MediaItem, at: Double? = nil) async {
+        let file = Self.file(of: item)
+        let (opens, turned) = await Self.opens(file)
+        guard self.item?.id == item.id else { return }
+        var list: [ReelCaption] = []
+        if let captions, !captions.list.isEmpty, !(opens && (turned || onTV || plain)) {
+            var names: Set<String> = [Self.more]
+            for caption in captions.list {
+                var name = caption.label, n = 2
+                while !names.insert(name).inserted { name = "\(caption.label) \(n)"; n += 1 }
+                list.append(ReelCaption(key: caption.key, name: name, language: Language.plain(caption.lang), chosen: captions.chosen?.key == caption.key,
+                                        apart: false, shift: captions.shift(of: caption)))
+            }
+            list.append(ReelCaption(key: "", name: Self.more, language: "", chosen: false, apart: true, shift: 0))
+        }
+        let words = list.isEmpty // then the player can't show them, so this does
+        if let captions, captions.wantsWords != words {
+            captions.wantsWords = words
+            if words { Task { await captions.choose(captions.chosen, remember: false) } }
+        }
+        if !words { label.cues = [] }
+        (menu, menuVersion) = (list, captions?.version ?? 0)
+        if opens, list.isEmpty {
+            if converted { converted = false; Engine.closeReel() }
+            await play(item, file, at: at)
+        } else { await convert(item, file, at: at) }
+    }
+
+    /// Starts again at the same place if there's something new for the menu.
+    private func refresh() async {
+        guard let item, let captions, let player, captions.version != menuVersion || captions.chosen?.key != menu.first(where: \.chosen)?.key, !onTV, !plain else { return }
+        if captions.version == menuVersion, !menu.isEmpty { return await select() }
+        await restart(item, player)
+    }
+
+    private func restart(_ item: MediaItem, _ player: AVPlayer, fromPage: Bool = false) async {
+        let at = player.currentItem?.status == .readyToPlay ? player.currentTime().seconds : nil
+        paused = at != nil && player.timeControlStatus == .paused && !fromPage
+        await start(item, at: at)
+    }
+
+    // MARK: The player's Subtitles menu
+
+    private static func title(_ option: AVMediaSelectionOption) -> String? {
+        AVMetadataItem.metadataItems(from: option.commonMetadata, filteredByIdentifier: .commonIdentifierTitle).first?.stringValue
+    }
+
+    /// Ticks the captions that are chosen.
+    private func select() async {
+        guard !menu.isEmpty, let video = player?.currentItem, let group = try? await video.asset.loadMediaSelectionGroup(for: .legible) else { return }
+        let name = menu.first { $0.key == captions?.chosen?.key }?.name
+        video.select(name.flatMap { name in group.options.first { Self.title($0) == name || $0.displayName == name } }, in: group)
+    }
+
+    /// Something was picked in the player. It counts for the website too.
+    private func picked(_ video: AVPlayerItem) async {
+        guard !menu.isEmpty, player?.currentItem === video, video.status == .readyToPlay, let captions,
+              let group = try? await video.asset.loadMediaSelectionGroup(for: .legible) else { return }
+        guard let option = video.currentMediaSelection.selectedMediaOption(in: group) else {
+            if captions.chosen != nil { await captions.choose(nil) }
+            return
+        }
+        guard let line = menu.first(where: { $0.name == Self.title(option) }) ?? menu.first(where: { $0.name == option.displayName }) else { return } // one of Apple's
+        if line.key.isEmpty {
+            await select() // that one only opens the list
+            return browse()
+        }
+        if captions.chosen?.key != line.key, let caption = captions.list.first(where: { $0.key == line.key }) { await captions.choose(caption) }
+    }
+
+    /// The same page as in the library, on top of the player.
+    private func browse() {
+        guard let item, let controller, let captions else { return }
+        player?.pause()
+        let page = UIHostingController(rootView: CaptionsView(item: item) { [weak self] in
+            Task { @MainActor in
+                guard let self, let player = self.player, self.item?.id == item.id else { return }
+                let before = captions.chosen
+                await captions.prepare()
+                if captions.chosen != before || captions.list.map(\.key) != self.menu.map(\.key).filter({ !$0.isEmpty }) { await self.restart(item, player, fromPage: true) } else { player.play() }
+            }
+        })
+        page.overrideUserInterfaceStyle = .dark
+        controller.present(page, animated: true)
+    }
+
+    // MARK: AirPlay
+
+    private static var airPlays: Bool { AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .airPlay } }
+
+    /// An Apple TV can't reach an address inside this iPhone, so it gets the file itself where that's possible.
+    private func routeChanged() {
+        let now = Self.airPlays
+        guard now != onTV else { return }
+        onTV = now
+        guard let item, let player, item.isVideo, captions?.list.isEmpty == false else { return }
+        Task { if await Self.opens(Self.file(of: item)).0 { await restart(item, player) } }
     }
 
     private static func file(of item: MediaItem) -> URL {
         item.small > 0 ? Paths.small.appendingPathComponent(item.id + ".mp4") : Paths.media.appendingPathComponent(item.file)
     }
 
-    /// Whether Apple's player can play all of a file by itself. Some MP4s have a picture or sound that it can't.
-    private static func opens(_ file: URL) async -> Bool {
-        guard ["mp4", "m4v", "mov", "3gp", "mp3", "m4a", "m4b", "aac", "wav", "flac", "aif", "aiff"].contains(file.pathExtension.lowercased()) else { return false }
-        guard let tracks = try? await AVURLAsset(url: file).load(.tracks) else { return false }
+    /// Whether Apple's player can play all of a file by itself, and whether it lies on its side, like a video from the
+    /// camera. Some MP4s have a picture or sound that it can't play.
+    private static func opens(_ file: URL) async -> (Bool, turned: Bool) {
+        guard ["mp4", "m4v", "mov", "3gp", "mp3", "m4a", "m4b", "aac", "wav", "flac", "aif", "aiff"].contains(file.pathExtension.lowercased()) else { return (false, false) }
+        guard let tracks = try? await AVURLAsset(url: file).load(.tracks) else { return (false, false) }
         for track in tracks where track.mediaType == .video || track.mediaType == .audio {
-            guard let (fine, formats) = try? await track.load(.isDecodable, .formatDescriptions), fine else { return false }
+            guard let (fine, formats) = try? await track.load(.isDecodable, .formatDescriptions), fine else { return (false, false) }
             // DTS and TrueHD in an MP4. iPhones stay silent, whatever they say.
             let silent = ["dtsc", "dtsh", "dtsl", "dtse", "dtsx", "mlpa"].map { $0.utf8.reduce(FourCharCode(0)) { $0 << 8 | FourCharCode($1) } }
-            if formats.contains(where: { silent.contains($0.mediaSubType.rawValue) }) { return false }
+            if formats.contains(where: { silent.contains($0.mediaSubType.rawValue) }) { return (false, false) }
         }
+        let turned = (try? await tracks.first { $0.mediaType == .video }?.load(.preferredTransform)).map { $0.b != 0 || $0.a < 0 } ?? false
         // A video without sound may have one that Apple's player doesn't even list.
-        return tracks.contains { $0.mediaType == .audio }
+        return (tracks.contains { $0.mediaType == .audio }, turned)
     }
 
-    private func convert(_ item: MediaItem, _ file: URL) async {
+    private func convert(_ item: MediaItem, _ file: URL, at: Double? = nil) async {
         do {
-            let url = try await Engine.openReel(file)
+            let url = try await Engine.openReel(file, id: item.id, captions: menu)
             guard self.item?.id == item.id else {
                 if !converted { Engine.closeReel() } // closed in the meantime
                 return
             }
             converted = true
-            await play(item, url)
+            await play(item, url, at: at)
         } catch {
             guard self.item?.id == item.id else { return }
             close { Presenter.alert("Couldn't play it", error.localizedDescription) }
         }
     }
 
-    private func play(_ item: MediaItem, _ url: URL) async {
+    private func play(_ item: MediaItem, _ url: URL, at place: Double?) async {
         guard let player, self.item?.id == item.id else { return }
         let video = AVPlayerItem(url: url)
         video.externalMetadata = [text(.commonIdentifierTitle, item.title)]
@@ -141,15 +257,24 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         ended = NotificationCenter.default.addObserver(forName: AVPlayerItem.didPlayToEndTimeNotification, object: video, queue: .main) { _ in
             MainActor.assumeIsolated { Player.shared.finished() }
         }
+        if let choosing { NotificationCenter.default.removeObserver(choosing) }
+        choosing = nil
+        player.appliesMediaSelectionCriteriaAutomatically = menu.isEmpty // otherwise Sanctuary knows what was chosen
         player.replaceCurrentItem(with: video)
         // The website may have got further since the library was read.
-        let at = item.isVideo ? await LibraryStore.shared.position(in: item) : 0
+        let at = place != nil ? place! : item.isVideo ? await LibraryStore.shared.position(in: item) : 0
         while video.status == .unknown, player.currentItem === video { try? await Task.sleep(nanoseconds: 30_000_000) }
         guard player.currentItem === video else { return }
         wait.stopAnimating()
         guard video.status == .readyToPlay else { return }
         if at > 0 { await video.seek(to: CMTime(seconds: at, preferredTimescale: 600), toleranceBefore: CMTime(seconds: 2, preferredTimescale: 600), toleranceAfter: .zero) }
-        player.play()
+        await select()
+        guard player.currentItem === video else { return }
+        choosing = NotificationCenter.default.addObserver(forName: AVPlayerItem.mediaSelectionDidChangeNotification, object: video, queue: .main) { _ in
+            MainActor.assumeIsolated { Task { await Player.shared.picked(video) } }
+        }
+        if !paused { player.play() }
+        paused = false
     }
 
     private func text(_ kind: AVMetadataIdentifier, _ value: String) -> AVMetadataItem {
@@ -179,6 +304,13 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
                 Task { await convert(item, Self.file(of: item)) }
                 return
             }
+            if let item, !menu.isEmpty, !plain {
+                plain = true
+                player.replaceCurrentItem(with: nil)
+                wait.startAnimating()
+                Task { await start(item) }
+                return
+            }
             close { Presenter.alert("Couldn't play it", reason) }
             return
         }
@@ -201,7 +333,8 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         save()
         player?.pause()
         if let ears { player?.removeTimeObserver(ears) }
-        if let ended { NotificationCenter.default.removeObserver(ended) }
+        for watch in [ended, choosing, route] { if let watch { NotificationCenter.default.removeObserver(watch) } }
+        (choosing, route, menu) = (nil, nil, [])
         clock?.invalidate()
         player?.replaceCurrentItem(with: nil)
         wait.stopAnimating()

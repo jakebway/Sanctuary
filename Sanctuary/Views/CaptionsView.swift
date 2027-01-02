@@ -4,7 +4,12 @@ import SwiftUI
 struct CaptionsView: View {
     @StateObject private var captions: CaptionStore
 
-    init(item: MediaItem) { _captions = StateObject(wrappedValue: CaptionStore(item: item)) }
+    private let done: (() -> Void)?
+
+    init(item: MediaItem, done: (() -> Void)? = nil) {
+        _captions = StateObject(wrappedValue: CaptionStore(item: item))
+        self.done = done
+    }
 
     var body: some View {
         SheetPage(title: "Captions") {
@@ -42,6 +47,7 @@ struct CaptionsView: View {
             }
         }
         .task { await captions.load(search: false) }
+        .onDisappear { done?() }
     }
 
     private func note(_ caption: Caption) -> String? {

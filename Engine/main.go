@@ -10,6 +10,7 @@ import "C"
 
 import (
 	"encoding/json"
+	"errors"
 	"runtime/debug"
 	"sync"
 	"unsafe"
@@ -138,12 +139,33 @@ func site(config *C.char) *media.Server {
 	return offline
 }
 
-// SanctuaryReelOpen gets a file ready that Apple's player can't open itself. av1 is 1 if this iPhone plays AV1. The
-// answer is {"url": "..."} for the player, or {"error": "..."}. It can take a while for files without an index.
+// SanctuaryReelOpen gets a file ready for Apple's player, when it can't open it itself or there are captions for its
+// menu. av1 is 1 if this iPhone plays AV1. captions is a list like [{"key": "...", "name": "English", "language": "en",
+// "chosen": true, "apart": false, "shift": 0}] of what SanctuaryAsk gives for this id, and may have ones without a key.
+// The answer is {"url": "..."} for the player, or {"error": "..."}. It can take a while for files without an index.
 //
 //export SanctuaryReelOpen
-func SanctuaryReelOpen(path *C.char, av1 C.int) *C.char {
-	url, err := reel.Open(C.GoString(path), av1 != 0)
+func SanctuaryReelOpen(config, id, path *C.char, av1 C.int, captions *C.char) *C.char {
+	var list []struct {
+		Key, Name, Language string
+		Chosen, Apart       bool
+		Shift               float64
+	}
+	json.Unmarshal([]byte(C.GoString(captions)), &list)
+	s, item, texts := site(config), C.GoString(id), []reel.Text{}
+	for _, c := range list {
+		texts = append(texts, reel.Text{Name: c.Name, Language: c.Language, Chosen: c.Chosen, Apart: c.Apart, Shift: c.Shift, Read: func() (string, error) {
+			if c.Key == "" || s == nil {
+				return "WEBVTT\n", nil
+			}
+			code, words := s.Ask("GET", "/captions/"+item+"/"+c.Key, "")
+			if code != 200 {
+				return "", errors.New(words)
+			}
+			return words, nil
+		}})
+	}
+	url, err := reel.Open(C.GoString(path), av1 != 0, texts)
 	if err != nil {
 		return text(map[string]string{"error": err.Error()})
 	}
