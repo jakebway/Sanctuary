@@ -37,7 +37,7 @@ struct SanctuaryApp: App {
                     }
                     await rest(12)
                     _ = try? await Engine.ask("POST", "/api/choices", "{\"caption-auto\": true, \"caption-language\": \"en\"}")
-                    for item in library.items.sorted(by: { $0.file < $1.file }) where item.file.contains("/09") || item.file.contains("/13") || item.file.contains("/15") {
+                    for item in library.items.sorted(by: { $0.file < $1.file }) where item.file.contains("/13") || item.file.contains("/15") {
                         say("LAB \(item.file)")
                         Player.shared.open(item)
                         for _ in 0..<200 { await rest(0.1); if let p = Player.shared.lab, p.currentTime().seconds > 0.2, p.timeControlStatus == .playing { break } }
@@ -53,7 +53,16 @@ struct SanctuaryApp: App {
                         v.select(g.options[1], in: g); await rest(3); await state(); say("LABSHOT \(item.file)-c"); await rest(3)
                         v.select(nil, in: g); await rest(2); await state()
                         v.select(g.options.last, in: g); await rest(4); await state(); say("LABSHOT \(item.file)-d"); await rest(3)
-                        Presenter.top()?.dismiss(animated: true); await rest(3); await state()
+                        func chain() -> String {
+                            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).map { w in
+                                var t = "[\(type(of: w)) key \(w.isKeyWindow):", c = w.rootViewController
+                                while let x = c { t += " \(type(of: x))\(x.isBeingPresented ? " coming" : "")\(x.isBeingDismissed ? " going" : "")"; c = x.presentedViewController }
+                                return t + "]"
+                            }.joined(separator: " ")
+                        }
+                        say("   chain \(chain())")
+                        Presenter.top()?.dismiss(animated: true)
+                        for _ in 0..<5 { await rest(2); say("   chain \(chain())"); await state() }
                         Presenter.top()?.dismiss(animated: false); await rest(3); say("   closed \(!Player.shared.isOpen)")
                     }
                     say("LAB done")
