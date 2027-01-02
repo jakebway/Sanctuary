@@ -29,7 +29,7 @@ struct SanctuaryApp: App {
                 .onAppear { if !Self.begun { Self.begun = true; Task { @MainActor in
                     func rest(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
                     func say(_ s: String) { fputs(s + "\n", stderr) }
-                    func state() async {
+                    @MainActor func state() async {
                         guard let p = Player.shared.lab, let v = p.currentItem else { return say("   nothing open") }
                         let g = try? await v.asset.loadMediaSelectionGroup(for: .legible)
                         let o = g.flatMap { v.currentMediaSelection.selectedMediaOption(in: $0) }

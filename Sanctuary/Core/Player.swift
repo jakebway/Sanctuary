@@ -162,6 +162,8 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         video.select(name.flatMap { name in group.options.first { Self.title($0) == name || $0.displayName == name } }, in: group)
     }
 
+    private func noticePick(_ video: AVPlayerItem) { Task { await picked(video) } }
+
     /// Something was picked in the player. It counts for the website too.
     private func picked(_ video: AVPlayerItem) async {
         guard !menu.isEmpty, player?.currentItem === video, video.status == .readyToPlay, let captions,
@@ -274,7 +276,7 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         await select()
         guard player.currentItem === video else { return }
         choosing = NotificationCenter.default.addObserver(forName: AVPlayerItem.mediaSelectionDidChangeNotification, object: video, queue: .main) { _ in
-            MainActor.assumeIsolated { Task { await Player.shared.picked(video) } }
+            MainActor.assumeIsolated { Player.shared.noticePick(video) }
         }
         if !paused { player.play() }
         paused = false
