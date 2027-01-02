@@ -25,12 +25,13 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
     private var menu: [ReelCaption] = [], menuVersion = 0 // the captions that the player knows about
     private var choosing: NSObjectProtocol?, route: NSObjectProtocol?
     private var onTV = false // over AirPlay
-    private var browsing = false // the page with all captions is open
+    private var layer: UIWindow? // holds the page with all captions. Apple's player doesn't let go of pages on top of itself.
     private var plain = false // the captions' way didn't work for this one
     private var paused = false // stays that way after starting again
     private static let more = "Find more captions"
 
     var lab: AVPlayer? { player }
+    var labPage: UIViewController? { layer?.rootViewController?.presentedViewController }
     var labChosen: String { captions?.chosen?.key ?? "off" }
     func labArrive() async { await captions?.load(search: false); await refresh() }
     static func labTitle(_ o: AVMediaSelectionOption) -> String? { title(o) }
@@ -185,12 +186,12 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
 
     /// The same page as in the library, on top of the player.
     private func browse() {
-        guard let item, let controller, let captions, !browsing else { return }
-        browsing = true
+        guard let item, let captions, layer == nil, let scene = controller?.view.window?.windowScene else { return }
         player?.pause()
         let page = UIHostingController(rootView: CaptionsView(item: item) { [weak self] in
             Task { @MainActor in
-                self?.browsing = false
+                self?.layer?.isHidden = true
+                self?.layer = nil
                 guard let self, let player = self.player, self.item?.id == item.id else { return }
                 let before = captions.chosen
                 await captions.prepare()
@@ -198,7 +199,13 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
             }
         })
         page.overrideUserInterfaceStyle = .dark
-        controller.present(page, animated: true)
+        let layer = UIWindow(windowScene: scene), base = UIViewController()
+        layer.windowLevel = .normal + 1
+        layer.overrideUserInterfaceStyle = .dark
+        layer.rootViewController = base
+        layer.isHidden = false
+        self.layer = layer
+        base.present(page, animated: true)
     }
 
     // MARK: AirPlay
@@ -344,7 +351,8 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         player?.pause()
         if let ears { player?.removeTimeObserver(ears) }
         for watch in [ended, choosing, route] { if let watch { NotificationCenter.default.removeObserver(watch) } }
-        (choosing, route, menu, browsing) = (nil, nil, [], false)
+        layer?.isHidden = true
+        (choosing, route, menu, layer) = (nil, nil, [], nil)
         clock?.invalidate()
         player?.replaceCurrentItem(with: nil)
         wait.stopAnimating()

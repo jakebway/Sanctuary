@@ -61,7 +61,7 @@ struct SanctuaryApp: App {
                             }.joined(separator: " ")
                         }
                         say("   chain \(chain())")
-                        Presenter.top()?.dismiss(animated: true)
+                        say("   page \(Player.shared.labPage != nil)"); Player.shared.labPage?.dismiss(animated: true)
                         for _ in 0..<5 { await rest(2); say("   chain \(chain())"); await state() }
                         Presenter.top()?.dismiss(animated: false); await rest(3); say("   closed \(!Player.shared.isOpen)")
                     }
