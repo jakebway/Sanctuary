@@ -99,6 +99,19 @@ final class CaptionStore: ObservableObject {
         }
     }
 
+    /// The ones that came from online or were added. Files of your own and ones inside the video stay.
+    func canDelete(_ caption: Caption) -> Bool { caption.source == "found" || caption.source == "added" }
+
+    /// Deletes saved captions. If they were on, others in the same language take over, or they're off for this video.
+    func delete(_ caption: Caption) async {
+        problem = ""
+        do { _ = try await Engine.ask("DELETE", "/api/captions/\(item.id)/\(caption.key)") } catch { problem = error.localizedDescription; return }
+        list.removeAll { $0.key == caption.key }
+        version += 1
+        await set("caption-shift-\(item.id)-\(caption.key)", nil)
+        if chosen?.key == caption.key { await choose(list.first { Language.plain($0.lang) == Language.plain(caption.lang) }) }
+    }
+
     func setAutomatic(_ on: Bool) async {
         automatic = on
         await set("caption-auto", on)

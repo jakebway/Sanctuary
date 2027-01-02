@@ -23,16 +23,17 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
     private let label = CaptionLabel(), wait = UIActivityIndicatorView(style: .large)
     private var converted = false // this one goes through the Go half
     private var menu: [ReelCaption] = [], menuVersion = 0 // the captions that the player knows about
+    private var picking: Task<Void, Never>?
     private var choosing: NSObjectProtocol?, route: NSObjectProtocol?
     private var onTV = false // over AirPlay
     private var layer: UIWindow? // the page with all captions, above the player
     private var plain = false // the captions' way didn't work for this one
     private var paused = false // stays that way after starting again
-    private static let more = "Find more captions"
+    private static let more = "Manage captions"
 
     var lab: AVPlayer? { player }
     func labDone() -> Bool { let was = layer != nil; closePage(); return was }
-    func labPick(_ n: Int) async { guard let captions else { return }; let other = CaptionStore(item: captions.item); await other.prepare(); await other.choose(other.list[n]) }
+    func labStore() async -> CaptionStore? { guard let item else { return nil }; let other = CaptionStore(item: item); await other.prepare(); return other }
     var labChosen: String { captions?.chosen?.key ?? "off" }
     func labArrive() async { await captions?.load(search: false); await refresh() }
     static func labTitle(_ o: AVMediaSelectionOption) -> String? { title(o) }
@@ -117,7 +118,8 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         let (opens, turned) = await Self.opens(file)
         guard self.item?.id == item.id else { return }
         var list: [ReelCaption] = []
-        if let captions, !captions.list.isEmpty, !(opens && (turned || onTV || plain)) {
+        // Once the menu is there it stays, even when its last captions are deleted.
+        if let captions, !captions.list.isEmpty || !menu.isEmpty, !(opens && (turned || onTV || plain)) {
             var names: Set<String> = [Self.more]
             for caption in captions.list {
                 var name = caption.label, n = 2
@@ -167,13 +169,19 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         video.select(name.flatMap { name in group.options.first { Self.title($0) == name || $0.displayName == name } }, in: group)
     }
 
-    private func noticePick(_ video: AVPlayerItem) { Task { await picked(video) } }
+    private func noticePick(_ video: AVPlayerItem) {
+        picking?.cancel()
+        picking = Task { await picked(video) }
+    }
 
     /// Something was picked in the player. It counts for the website too.
     private func picked(_ video: AVPlayerItem) async {
         guard !menu.isEmpty, player?.currentItem === video, video.status == .readyToPlay, let captions,
               let group = try? await video.asset.loadMediaSelectionGroup(for: .legible) else { return }
         guard let option = video.currentMediaSelection.selectedMediaOption(in: group) else {
+            // The menu can turn them off for a moment on the way to another line, which isn't a choice.
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            guard !Task.isCancelled, player?.currentItem === video, video.currentMediaSelection.selectedMediaOption(in: group) == nil else { return }
             if captions.chosen != nil { await captions.choose(nil) }
             return
         }
@@ -192,7 +200,7 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         let layer = UIWindow(windowScene: scene)
         layer.windowLevel = .normal + 1
         layer.overrideUserInterfaceStyle = .dark
-        layer.rootViewController = UIHostingController(rootView: CaptionsView(item: item).environment(\.closePage) { Player.shared.closePage() })
+        layer.rootViewController = UIHostingController(rootView: CaptionsView(item: item).tint(Theme.accent).environment(\.closePage) { Player.shared.closePage() })
         layer.alpha = 0
         layer.isHidden = false
         UIView.animate(withDuration: 0.25) { layer.alpha = 1 }
