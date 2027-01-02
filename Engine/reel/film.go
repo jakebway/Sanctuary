@@ -185,7 +185,7 @@ func (f *film) index() string {
 	}
 	for i, t := range f.texts {
 		yes := "NO"
-		if t.Chosen {
+		if t.Chosen && !t.Apart { // the player only allows both for ones it may pick itself
 			yes = "YES"
 		}
 		fmt.Fprintf(&b, "#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"s\",NAME=\"%s\"", clean(t.Name))
