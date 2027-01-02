@@ -1,0 +1,16 @@
+LAB Movies/09-bare.mp4
+   at 3.331039834 rate 2 menu ["English|English", "Second.1080p.Release|Second.1080p.Release", "Manage captions|Manage captions"] ticked English store aebcce3b8dcd3610c
+   at 3.466827917 rate 0 menu ["English|English", "Second.1080p.Release|Second.1080p.Release", "Manage captions|Manage captions"] ticked English store aebcce3b8dcd3610c
+LABSHOT page
+LABSHOT confirm
+   chosen First.1080p.Release, can delete true
+   then Second.1080p.Release, 1 left 
+   page true
+   at 6.902256793 rate 2 menu ["English|English", "Manage captions|Manage captions"] ticked English store a518d867361634188
+LABSHOT second
+   then off, 0 left 
+   at 13.400857917 rate 2 menu ["Manage captions|Manage captions"] ticked none store off
+2027-01-02 04:50:28.634 Sanctuary[5611:24775] includesStylesSubmenu changed value to true from true
+2027-01-02 04:50:28.635 Sanctuary[5611:24775] includesStylesSubmenu changed value to true from true
+   closed true
+LAB done

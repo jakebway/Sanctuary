@@ -1,0 +1,788 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -project Sanctuary.xcodeproj -scheme Sanctuary -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64 build
+
+Build settings from command line:
+    ARCHS = arm64
+    SDKROOT = iphonesimulator26.5
+
+2027-01-02 04:45:57.779 xcodebuild[2778:13620] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'Sanctuary' in project 'Sanctuary' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 13daf2ebad246e7a5062d20d1073006a
+Build description path: /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/XCBuildData/13daf2ebad246e7a5062d20d1073006a.xcbuilddata
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk /Users/runner/work/Sanctuary/Sanctuary/build/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+    cd /Users/runner/work/Sanctuary/Sanctuary/Sanctuary.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -o /Users/runner/work/Sanctuary/Sanctuary/build/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products
+    cd /Users/runner/work/Sanctuary/Sanctuary/Sanctuary.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products
+
+CreateBuildDirectory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex
+    cd /Users/runner/work/Sanctuary/Sanctuary/Sanctuary.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary-08de5ae56ba8fb2be7dab567461404ff-VFS-iphonesimulator/all-product-headers.yaml
+    cd /Users/runner/work/Sanctuary/Sanctuary/Sanctuary.xcodeproj
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary-08de5ae56ba8fb2be7dab567461404ff-VFS-iphonesimulator/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator
+    cd /Users/runner/work/Sanctuary/Sanctuary/Sanctuary.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator
+
+CreateBuildDirectory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/Sanctuary/Sanctuary/Sanctuary.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/Sanctuary/Sanctuary/Sanctuary.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+    cd /Users/runner/work/Sanctuary/Sanctuary/Sanctuary.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary.hmap (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary.DependencyStaticMetadataFileList (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary.DependencyMetadataFileList (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-project-headers.hmap (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-own-target-headers.hmap (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-generated-files.hmap (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-all-target-headers.hmap (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-all-non-framework-target-headers.hmap (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-DebugDylibPath-normal-arm64.txt (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-DebugDylibPath-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-DebugDylibInstallName-normal-arm64.txt (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-DebugDylibInstallName-normal-arm64.txt
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary_const_extract_protocols.json (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.SwiftFileList (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.SwiftConstValuesFileList (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.LinkFileList (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-OutputFileMap.json (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    write-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-OutputFileMap.json
+
+MkDir /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /bin/mkdir -p /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app
+
+Ld /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/__preview.dylib normal (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -L/Users/runner/work/Sanctuary/Sanctuary/build-engine -F/Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -install_name @rpath/Sanctuary.debug.dylib -Xlinker -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary_dependency_info.dat -o /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/__preview.dylib
+
+MkDir /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_output/unthinned (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /bin/mkdir -p /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_output/unthinned
+
+MkDir /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_output/thinned (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /bin/mkdir -p /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Assets.xcassets (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Assets.xcassets --compile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_generated_info.plist --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 17.0 --platform iphonesimulator --bundle-identifier com.jakebway.sanctuary --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Figtree-SemiBold.ttf /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Fonts/Figtree-SemiBold.ttf (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Fonts/Figtree-SemiBold.ttf /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app
+
+CpResource /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Figtree-Medium.ttf /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Fonts/Figtree-Medium.ttf (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Fonts/Figtree-Medium.ttf /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app
+
+CpResource /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Figtree-Bold.ttf /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Fonts/Figtree-Bold.ttf (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Fonts/Figtree-Bold.ttf /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app
+
+CpResource /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/BricolageGrotesque-Bold.ttf /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Fonts/BricolageGrotesque-Bold.ttf (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Fonts/BricolageGrotesque-Bold.ttf /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app
+
+CompileAssetCatalogVariant thinned /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Assets.xcassets (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Assets.xcassets --compile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 17.0 --platform iphonesimulator
+/* com.apple.actool.compilation-results */
+/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriver Sanctuary normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Sanctuary -Onone @/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/Sanctuary/Sanctuary/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Sanctuary/Sanctuary/build/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-generated-files.hmap -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-own-target-headers.hmap -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-project-headers.hmap -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-Swift.h -import-objc-header /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/App/Bridging.h -working-directory /Users/runner/work/Sanctuary/Sanctuary -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/DeveloperToolsSupport-D45ONHVZG4O6QPGLTL67TP4YE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_Builtin_stddef-EIKWA0N2WXVDCFEXCRNCLNMGP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/ptrauth-3DSUYGQXHYTABDDQXVEU9V1CR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_Builtin_stdarg-250WAB338NGFP3X5KVZSZ4W0G.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/ptrcheck-7TVTUAWW2UW20T8VNIY2E43PQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_Builtin_float-6JB3JIGOQRHQ6E50S7CPA9Q8L.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/SwiftShims-BGGMEQ7YVHL7255G6EY6J6D18.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_Builtin_stdbool-451S8ICTWU7U6YUONO22XYD0W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_SwiftConcurrencyShims-2WXD2SSGPS0OZE3LI8W8ZUX0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_AvailabilityInternal-3GUQZEIUJLGZAX2KAED2HUQRW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_DarwinFoundation1-40MNZ1AQ24C4FDEG10SSKLEPD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_DarwinFoundation2-70GFP6E526EG286T05CK6EUQ2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/ExtensionFoundation-EAXO5PQWUDUWS40NS6N8O7XUZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_Builtin_limits-F1580D3PFSFPV36PNVDOS4VOI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_Builtin_tgmath-7O11SS8K6VF17288B1515DHQ8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/sys_types-649199I728FHHMFL609GVV0BI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_Builtin_stdint-8Q3S3RWA18V2LX13DCEJ5MM5Z.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_Builtin_stdatomic-8LEZEDK1UO2FXBNZ1E54S10Z.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_DarwinFoundation3-5VUAY5QM03784KFA13GBL2XAL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_Builtin_intrinsics-BU2ACK0D8HFUV6JSEEL053NEO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_Builtin_inttypes-COTUF52LEK4O7W52345DKI3G2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Darwin-CAEZU047GY2Y0PRXCE5DD15RF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/simd-BYDTI4U357COSEGCN3SXS32K6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/MachO-7BA2U34BO03C015IDSOJEK6DJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/ObjectiveC-8QBSPGFD3QWRZ3WZ62LO6B7US.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/os_object-6YIZM2DVAV6ZD6SC74Z0PB48R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/os_workgroup-8QOF9T0RWVPVGNCALFY5YVBIR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Dispatch-EPSYB48YBFVALAWPAL9SXR2YI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Spatial-3Z53AG3VM6CWY81Q9J4QU1CA6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/dnssd-CKNRPUZ1OAX6N1JMJGY1M0NO8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/XPC-9HPK990XX5IZZPXXTNQZY546M.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreFoundation-9WJP79GGOKCV13RBVX9IO9O0R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/os-9Y9JHCEDQ25WHNGGQ19XGG32Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreAudioTypes-40HKJJ241H84JJ7ZX6GIHKF15.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreGraphics-E76EAIOWZ89W4O3IZ4AOHM0NK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Security-5TAKZM2IJZFY7505Z99ZAK1GP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreAudio-BJVEFL27LX6Q0JBPQWTK0SNP1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/ImageIO-EBG3OZD33TSF1J3A91QAQC57E.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreText-95BJBIKGS2RO5FRGOJU6DHSWP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CFNetwork-4GQ66EC1Z16DSHDEI10XW81Z7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Foundation-2G9WHMUNLF0O3EKDTP95QN55W.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreTransferable-CM3EKLGVJ39XAGZ4NLJSY9UM9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/UserNotifications-60B36TORBA2CAY59851C0K0GT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Network-5B1VV067TDAMWZDWU2TTLWA0Q.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/OpenGLES-1DSRIUOCXZE94WC89XHMRIFTF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/_LocationEssentials-4C30JSRQL0DRM97OLVVWPBFHM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreData-A380QPALWVGQXUDDO5ISKXEL9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Accessibility-ESCM9ZE6FLGK6Q1WJE3MLYCME.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/UniformTypeIdentifiers-7YWCL609196UN95B4H4V7E0SN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/IOSurface-Y8SDM6094CO31FQRCTXZICNF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/LocalAuthentication-8UDD1M9KRQU1IHKM45LV2R475.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/FileProvider-AEJ2OORZJHPGYFTI37D6E13JJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/UIUtilities-ARPLN6QV0U1FLEXJY889S1CFR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Metal-8R6SJMRI6B2BAA7NO7MXIBKIQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/AVRouting-ESOJ6LGGPL8AOCRNXWU18M0NB.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreMIDI-7AYNE3BDF79P2PRQXOVPWKZ6J.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/MediaAccessibility-C0IWY2L65DH9PURCH7L1CKG2C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/DataDetection-UHPU2TU5RDLHV7LKP3MX4TV1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/AudioToolbox-BPRCBQ7T6J0ZNWJCW8X5C3OX5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Symbols-2P5J8AI10Z8UB80DQY9XBKUS5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreVideo-398CX0IDAJBNYCAH13DWGU8RG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreLocation-A1COI9L3ACI20HLNHFZD9TKN0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/OSLog-62TRYYEVPRK637T4YJ897EV7C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreMedia-7KXLUN3N207ISEMYIUVSB5YMY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/QuartzCore-DEJPIXV95AM52UN4CKVOUK6FS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/CoreImage-ENFJSA69XEOOMEHHJU50MNZUG.pcm
+
+LinkAssetCatalog /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Resources/Assets.xcassets (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-linkAssetCatalog --thinned /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app --plist-output /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/AppIcon76x76@2x~ipad.png (in target 'Sanctuary' from project 'Sanctuary')
+note: Emplaced /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/AppIcon60x60@2x.png (in target 'Sanctuary' from project 'Sanctuary')
+note: Emplaced /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Assets.car (in target 'Sanctuary' from project 'Sanctuary')
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/AVFAudio-BQZ1NRHRUP7E6N3ALX5BR7Z04.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/VideoToolbox-3LLARR87YCW08ZUE57LSORUHR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/MediaToolbox-8QL4CCY5UOJR2LSVCWBC6LAUD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/UIKit-BB2MPRVB4MBPK8TQQ7YP51VKA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/SwiftUICore-2BVD5Y9SPCT0ZK1FOAJQBNL4U.pcm
+
+ProcessInfoPlistFile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Info.plist /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Info.plist (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-infoPlistUtility /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/assetcatalog_generated_info.plist -o /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Info.plist
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/AVFoundation-F1CI9XMYGWAHS6IKZAKT7FNZQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Photos-5PBN967VA37IQ2RKTLWUYLCIX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/AuthenticationServices-5IEDVXB1IWUNTMWX4BWPN7N9B.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/PhotosUI-5CL1429M7M4EYR5EXKC0F5QWJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/SwiftUI-DUHGSA5FV70DEVUYHXT7BUVSK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/SafariServices-11GJ231UO3UFFSKVO0AGI67MZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/AVKit-CZ81DSRH2XWA74HMFX27F30GG.pcm
+
+SwiftGeneratePch normal arm64 Compiling\ bridging\ header (in target 'Sanctuary' from project 'Sanctuary')
+
+SwiftDriverJobDiscovery normal arm64 Compiling bridging header (in target 'Sanctuary' from project 'Sanctuary')
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Sanctuary (in target 'Sanctuary' from project 'Sanctuary')
+
+EmitSwiftModule normal arm64 (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:11:31: warning: conformance of 'Player' to protocol 'AVPlayerViewControllerDelegate' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode
+final class Player: NSObject, AVPlayerViewControllerDelegate {
+                              ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:11:31: note: isolate this conformance to the main actor with '@MainActor'
+final class Player: NSObject, AVPlayerViewControllerDelegate {
+                              ^
+                              @MainActor 
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:11:13: note: mark all declarations used in the conformance 'nonisolated'
+final class Player: NSObject, AVPlayerViewControllerDelegate {
+            ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:11:31: note: turn data races into runtime errors with '@preconcurrency'
+final class Player: NSObject, AVPlayerViewControllerDelegate {
+                              ^
+                              @preconcurrency 
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:389:10: note: main actor-isolated instance method 'playerViewControllerWillStartPictureInPicture' cannot satisfy nonisolated requirement
+    func playerViewControllerWillStartPictureInPicture(_ playerViewController: AVPlayerViewController) { inPicture = true }
+         ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:390:10: note: main actor-isolated instance method 'playerViewController(_:failedToStartPictureInPictureWithError:)' cannot satisfy nonisolated requirement
+    func playerViewController(_ playerViewController: AVPlayerViewController, failedToStartPictureInPictureWithError error: Error) { inPicture = false }
+         ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:391:10: note: main actor-isolated instance method 'playerViewControllerDidStopPictureInPicture' cannot satisfy nonisolated requirement
+    func playerViewControllerDidStopPictureInPicture(_ playerViewController: AVPlayerViewController) { inPicture = false }
+         ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:393:10: note: main actor-isolated instance method 'playerViewController(_:restoreUserInterfaceForPictureInPictureStopWithCompletionHandler:)' cannot satisfy nonisolated requirement
+    func playerViewController(_ playerViewController: AVPlayerViewController,
+         ^
+
+SwiftCompile normal arm64 Compiling\ BackgroundKeeper.swift,\ Captions.swift,\ CaptionsView.swift,\ Ear.swift,\ Engine.swift,\ HomeView.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Captions.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Views/CaptionsView.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Ear.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Engine.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Views/HomeView.swift (in target 'Sanctuary' from project 'Sanctuary')
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift:66:14: warning: 'task' mutated after capture by sendable closure
+        task = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(task) }
+             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift:65:13: note: variable defined here
+        var task = UIBackgroundTaskIdentifier.invalid
+            ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift:66:57: note: variable captured by sendable closure
+        task = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(task) }
+                                                        ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift:66:98: note: capturing use
+        task = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(task) }
+                                                                                                 ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift:65:13: note: variable defined here
+        var task = UIBackgroundTaskIdentifier.invalid
+            ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift:66:57: note: variable captured by sendable closure
+        task = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(task) }
+                                                        ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift:66:98: note: capturing use
+        task = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(task) }
+                                                                                                 ^
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Captions.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Views/CaptionsView.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Ear.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Engine.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Views/HomeView.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+
+SwiftCompile normal arm64 Compiling\ ServerController.swift,\ SettingsView.swift,\ Shrinker.swift,\ Support.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/ServerController.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Views/SettingsView.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Support.swift /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'Sanctuary' from project 'Sanctuary')
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/ServerController.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: capture of 'readers' with non-Sendable type '[AVAssetReader]' in an isolated closure; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                             ^
+Swift.Array:1:23: note: generic struct 'Array' does not conform to the 'Sendable' protocol
+@frozen public struct Array<Element> : _DestructorSafeContainer {
+                      ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:30: warning: reference to captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+            while !stopped, !broken, number < pieces.count {
+                             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+            while !stopped, !broken, number < pieces.count {
+                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: reference to captured var 'readers' in concurrently-executing code; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:232:72: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                if reader.status == .unknown, !reader.startReading() { broken = true; return nil }
+                                                                       ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:234:54: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                    if reader.status != .completed { broken = true }
+                                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:235:21: warning: mutation of captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                    number += 1
+                    ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:64: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                guard let moved = Self.move(sample, by: pieces[number].start) else { broken = true; return nil }
+                                                               ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:86: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                guard let moved = Self.move(sample, by: pieces[number].start) else { broken = true; return nil }
+                                                                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:276:30: warning: capture of 'input' with non-Sendable type 'AVAssetWriterInput' in a '@Sendable' closure
+                while !over, input.isReadyForMoreMediaData {
+                             ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVAssetWriterInput.h:39:12: note: class 'AVAssetWriterInput' does not conform to the 'Sendable' protocol
+@interface AVAssetWriterInput : NSObject
+           ^
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Views/SettingsView.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: capture of 'readers' with non-Sendable type '[AVAssetReader]' in an isolated closure; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                             ^
+Swift.Array:1:23: note: generic struct 'Array' does not conform to the 'Sendable' protocol
+@frozen public struct Array<Element> : _DestructorSafeContainer {
+                      ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:30: warning: reference to captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+            while !stopped, !broken, number < pieces.count {
+                             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+            while !stopped, !broken, number < pieces.count {
+                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: reference to captured var 'readers' in concurrently-executing code; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:232:72: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                if reader.status == .unknown, !reader.startReading() { broken = true; return nil }
+                                                                       ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:234:54: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                    if reader.status != .completed { broken = true }
+                                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:235:21: warning: mutation of captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                    number += 1
+                    ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:64: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                guard let moved = Self.move(sample, by: pieces[number].start) else { broken = true; return nil }
+                                                               ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:86: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                guard let moved = Self.move(sample, by: pieces[number].start) else { broken = true; return nil }
+                                                                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:276:30: warning: capture of 'input' with non-Sendable type 'AVAssetWriterInput' in a '@Sendable' closure
+                while !over, input.isReadyForMoreMediaData {
+                             ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVAssetWriterInput.h:39:12: note: class 'AVAssetWriterInput' does not conform to the 'Sendable' protocol
+@interface AVAssetWriterInput : NSObject
+           ^
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: capture of 'readers' with non-Sendable type '[AVAssetReader]' in an isolated closure; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                             ^
+Swift.Array:1:23: note: generic struct 'Array' does not conform to the 'Sendable' protocol
+@frozen public struct Array<Element> : _DestructorSafeContainer {
+                      ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:30: warning: reference to captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+            while !stopped, !broken, number < pieces.count {
+                             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+            while !stopped, !broken, number < pieces.count {
+                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: reference to captured var 'readers' in concurrently-executing code; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:232:72: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                if reader.status == .unknown, !reader.startReading() { broken = true; return nil }
+                                                                       ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:234:54: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                    if reader.status != .completed { broken = true }
+                                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:235:21: warning: mutation of captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                    number += 1
+                    ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:64: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                guard let moved = Self.move(sample, by: pieces[number].start) else { broken = true; return nil }
+                                                               ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:86: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                guard let moved = Self.move(sample, by: pieces[number].start) else { broken = true; return nil }
+                                                                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:276:30: warning: capture of 'input' with non-Sendable type 'AVAssetWriterInput' in a '@Sendable' closure
+                while !over, input.isReadyForMoreMediaData {
+                             ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVAssetWriterInput.h:39:12: note: class 'AVAssetWriterInput' does not conform to the 'Sendable' protocol
+@interface AVAssetWriterInput : NSObject
+           ^
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Support.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: capture of 'readers' with non-Sendable type '[AVAssetReader]' in an isolated closure; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                             ^
+Swift.Array:1:23: note: generic struct 'Array' does not conform to the 'Sendable' protocol
+@frozen public struct Array<Element> : _DestructorSafeContainer {
+                      ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:30: warning: reference to captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+            while !stopped, !broken, number < pieces.count {
+                             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+            while !stopped, !broken, number < pieces.count {
+                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: reference to captured var 'readers' in concurrently-executing code; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:232:72: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                if reader.status == .unknown, !reader.startReading() { broken = true; return nil }
+                                                                       ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:234:54: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                    if reader.status != .completed { broken = true }
+                                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:235:21: warning: mutation of captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                    number += 1
+                    ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:64: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                guard let moved = Self.move(sample, by: pieces[number].start) else { broken = true; return nil }
+                                                               ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:86: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                guard let moved = Self.move(sample, by: pieces[number].start) else { broken = true; return nil }
+                                                                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:276:30: warning: capture of 'input' with non-Sendable type 'AVAssetWriterInput' in a '@Sendable' closure
+                while !over, input.isReadyForMoreMediaData {
+                             ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVAssetWriterInput.h:39:12: note: class 'AVAssetWriterInput' does not conform to the 'Sendable' protocol
+@interface AVAssetWriterInput : NSObject
+           ^
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: capture of 'readers' with non-Sendable type '[AVAssetReader]' in an isolated closure; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                             ^
+Swift.Array:1:23: note: generic struct 'Array' does not conform to the 'Sendable' protocol
+@frozen public struct Array<Element> : _DestructorSafeContainer {
+                      ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:30: warning: reference to captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+            while !stopped, !broken, number < pieces.count {
+                             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+            while !stopped, !broken, number < pieces.count {
+                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: reference to captured var 'readers' in concurrently-executing code; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                             ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                let reader = readers[number]
+                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:232:72: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                if reader.status == .unknown, !reader.startReading() { broken = true; return nil }
+                                                                       ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:234:54: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                    if reader.status != .completed { broken = true }
+                                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:235:21: warning: mutation of captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                    number += 1
+                    ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:64: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+                guard let moved = Self.move(sample, by: pieces[number].start) else { broken = true; return nil }
+                                                               ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:86: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+                guard let moved = Self.move(sample, by: pieces[number].start) else { broken = true; return nil }
+                                                                                     ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:276:30: warning: capture of 'input' with non-Sendable type 'AVAssetWriterInput' in a '@Sendable' closure
+                while !over, input.isReadyForMoreMediaData {
+                             ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/AVFoundation.framework/Headers/AVAssetWriterInput.h:39:12: note: class 'AVAssetWriterInput' does not conform to the 'Sendable' protocol
+@interface AVAssetWriterInput : NSObject
+           ^
+
+SwiftCompile normal arm64 Compiling\ LibraryStore.swift,\ LibraryView.swift,\ Lightener.swift,\ Player.swift,\ Press.swift,\ SanctuaryApp.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/LibraryStore.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Views/LibraryView.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Lightener.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Press.swift /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/App/SanctuaryApp.swift (in target 'Sanctuary' from project 'Sanctuary')
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/LibraryStore.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Views/LibraryView.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Lightener.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:11:31: warning: conformance of 'Player' to protocol 'AVPlayerViewControllerDelegate' crosses into main actor-isolated code and can cause data races; this is an error in the Swift 6 language mode
+final class Player: NSObject, AVPlayerViewControllerDelegate {
+                              ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:11:31: note: isolate this conformance to the main actor with '@MainActor'
+final class Player: NSObject, AVPlayerViewControllerDelegate {
+                              ^
+                              @MainActor 
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:11:13: note: mark all declarations used in the conformance 'nonisolated'
+final class Player: NSObject, AVPlayerViewControllerDelegate {
+            ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:11:31: note: turn data races into runtime errors with '@preconcurrency'
+final class Player: NSObject, AVPlayerViewControllerDelegate {
+                              ^
+                              @preconcurrency 
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:389:10: note: main actor-isolated instance method 'playerViewControllerWillStartPictureInPicture' cannot satisfy nonisolated requirement
+    func playerViewControllerWillStartPictureInPicture(_ playerViewController: AVPlayerViewController) { inPicture = true }
+         ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:390:10: note: main actor-isolated instance method 'playerViewController(_:failedToStartPictureInPictureWithError:)' cannot satisfy nonisolated requirement
+    func playerViewController(_ playerViewController: AVPlayerViewController, failedToStartPictureInPictureWithError error: Error) { inPicture = false }
+         ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:391:10: note: main actor-isolated instance method 'playerViewControllerDidStopPictureInPicture' cannot satisfy nonisolated requirement
+    func playerViewControllerDidStopPictureInPicture(_ playerViewController: AVPlayerViewController) { inPicture = false }
+         ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:393:10: note: main actor-isolated instance method 'playerViewController(_:restoreUserInterfaceForPictureInPictureStopWithCompletionHandler:)' cannot satisfy nonisolated requirement
+    func playerViewController(_ playerViewController: AVPlayerViewController,
+         ^
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:163:120: warning: 'stringValue' was deprecated in iOS 16.0: Use load(.stringValue) instead
+        AVMetadataItem.metadataItems(from: option.commonMetadata, filteredByIdentifier: .commonIdentifierTitle).first?.stringValue
+                                                                                                                       ^
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Press.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+
+SwiftCompile normal arm64 /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/App/SanctuaryApp.swift (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for Sanctuary (in target 'Sanctuary' from project 'Sanctuary')
+
+SwiftDriver\ Compilation\ Requirements Sanctuary normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Sanctuary -Onone @/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/Sanctuary/Sanctuary/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Sanctuary/Sanctuary/build/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-generated-files.hmap -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-own-target-headers.hmap -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-project-headers.hmap -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-Swift.h -import-objc-header /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/App/Bridging.h -working-directory /Users/runner/work/Sanctuary/Sanctuary -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling ServerController.swift, SettingsView.swift, Shrinker.swift, Support.swift, GeneratedAssetSymbols.swift (in target 'Sanctuary' from project 'Sanctuary')
+
+SwiftMergeGeneratedHeaders /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/Sanctuary-Swift.h /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-Swift.h (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-Swift.h -o /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/Sanctuary-Swift.h
+
+Copy /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.swiftmodule (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.swiftmodule /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.swiftdoc (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.swiftdoc /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.abi.json (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.abi.json /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.swiftsourceinfo (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.swiftsourceinfo /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling LibraryStore.swift, LibraryView.swift, Lightener.swift, Player.swift, Press.swift, SanctuaryApp.swift (in target 'Sanctuary' from project 'Sanctuary')
+
+SwiftDriverJobDiscovery normal arm64 Compiling BackgroundKeeper.swift, Captions.swift, CaptionsView.swift, Ear.swift, Engine.swift, HomeView.swift (in target 'Sanctuary' from project 'Sanctuary')
+
+SwiftDriver\ Compilation Sanctuary normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Sanctuary -Onone @/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/Sanctuary/Sanctuary/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/Sanctuary/Sanctuary/build/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Sanctuary/Sanctuary/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-generated-files.hmap -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-own-target-headers.hmap -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-project-headers.hmap -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-Swift.h -import-objc-header /Users/runner/work/Sanctuary/Sanctuary/Sanctuary/App/Bridging.h -working-directory /Users/runner/work/Sanctuary/Sanctuary -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Sanctuary.debug.dylib normal (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -L/Users/runner/work/Sanctuary/Sanctuary/build-engine -F/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -filelist /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.LinkFileList -install_name @rpath/Sanctuary.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.swiftmodule @/Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary-linker-args.resp -lSanctuaryEngine -lavfilter -lavformat -lavcodec -lswresample -lswscale -lavutil -lresolv -framework CoreFoundation -framework Security -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -o /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Sanctuary.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-ExecutorLinkFileList-normal-arm64.txt (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    construct-stub-executor-link-file-list /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Sanctuary.debug.dylib /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'Sanctuary' from project 'Sanctuary')
+
+Ld /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Sanctuary normal (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -L/Users/runner/work/Sanctuary/Sanctuary/build-engine -F/Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary-ExecutorLinkFileList-normal-arm64.txt /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Sanctuary.debug.dylib -o /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Sanctuary
+
+ExtractAppIntentsMetadata (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.Ov3GCZ/Metal.xctoolchain --module-name Sanctuary --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 17.0 --bundle-identifier com.jakebway.sanctuary --output /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Sanctuary --dependency-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary_dependency_info.dat --stringsdata-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.SwiftFileList --metadata-file-list /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Objects-normal/arm64/Sanctuary.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2027-01-02 04:46:26.058 appintentsmetadataprocessor[3534:15963] Starting appintentsmetadataprocessor export
+2027-01-02 04:46:26.071 appintentsmetadataprocessor[3534:15963] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Sanctuary.debug.dylib --scan-folder /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Frameworks --scan-folder /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/PlugIns --scan-folder /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/SystemExtensions --scan-folder /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.Ov3GCZ/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+AppIntentsSSUTraining (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Info.plist --temp-dir-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/ssu --bundle-id com.jakebway.sanctuary --product-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app --extracted-metadata-path /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Metadata.appintents --metadata-file-list /Users/runner/work/Sanctuary/Sanctuary/build/Build/Intermediates.noindex/Sanctuary.build/Debug-iphonesimulator/Sanctuary.build/Sanctuary.DependencyMetadataFileList --source-file /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app/Info.plist --archive-ssu-assets
+2027-01-02 04:46:26.116 appintentsnltrainingprocessor[3535:15964] Parsing options for appintentsnltrainingprocessor
+2027-01-02 04:46:26.117 appintentsnltrainingprocessor[3535:15964] Starting AppIntents SSU YAML Generation
+2027-01-02 04:46:26.122 appintentsnltrainingprocessor[3535:15964] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-RegisterExecutionPolicyException /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app
+
+Validate /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    builtin-validationUtility /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app (in target 'Sanctuary' from project 'Sanctuary')
+    cd /Users/runner/work/Sanctuary/Sanctuary
+    /usr/bin/touch -c /Users/runner/work/Sanctuary/Sanctuary/build/Build/Products/Debug-iphonesimulator/Sanctuary.app
+
+** BUILD SUCCEEDED **
+
