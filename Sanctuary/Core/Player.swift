@@ -25,13 +25,14 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
     private var menu: [ReelCaption] = [], menuVersion = 0 // the captions that the player knows about
     private var choosing: NSObjectProtocol?, route: NSObjectProtocol?
     private var onTV = false // over AirPlay
-    private var layer: UIWindow? // holds the page with all captions. Apple's player doesn't let go of pages on top of itself.
+    private var layer: UIWindow? // the page with all captions, above the player
     private var plain = false // the captions' way didn't work for this one
     private var paused = false // stays that way after starting again
     private static let more = "Find more captions"
 
     var lab: AVPlayer? { player }
-    var labPage: UIViewController? { layer?.rootViewController?.presentedViewController }
+    func labDone() -> Bool { let was = layer != nil; closePage(); return was }
+    func labPick(_ n: Int) async { guard let captions else { return }; let other = CaptionStore(item: captions.item); await other.prepare(); await other.choose(other.list[n]) }
     var labChosen: String { captions?.chosen?.key ?? "off" }
     func labArrive() async { await captions?.load(search: false); await refresh() }
     static func labTitle(_ o: AVMediaSelectionOption) -> String? { title(o) }
@@ -186,26 +187,28 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
 
     /// The same page as in the library, on top of the player.
     private func browse() {
-        guard let item, let captions, layer == nil, let scene = controller?.view.window?.windowScene else { return }
+        guard let item, layer == nil, let scene = controller?.view.window?.windowScene else { return }
         player?.pause()
-        let page = UIHostingController(rootView: CaptionsView(item: item) { [weak self] in
-            Task { @MainActor in
-                self?.layer?.isHidden = true
-                self?.layer = nil
-                guard let self, let player = self.player, self.item?.id == item.id else { return }
-                let before = captions.chosen
-                await captions.prepare()
-                if captions.chosen != before || captions.list.map(\.key) != self.menu.map(\.key).filter({ !$0.isEmpty }) { await self.restart(item, player, fromPage: true) } else { player.play() }
-            }
-        })
-        page.overrideUserInterfaceStyle = .dark
-        let layer = UIWindow(windowScene: scene), base = UIViewController()
+        let layer = UIWindow(windowScene: scene)
         layer.windowLevel = .normal + 1
         layer.overrideUserInterfaceStyle = .dark
-        layer.rootViewController = base
+        layer.rootViewController = UIHostingController(rootView: CaptionsView(item: item).environment(\.closePage) { Player.shared.closePage() })
+        layer.alpha = 0
         layer.isHidden = false
+        UIView.animate(withDuration: 0.25) { layer.alpha = 1 }
         self.layer = layer
-        base.present(page, animated: true)
+    }
+
+    private func closePage() {
+        layer?.isHidden = true
+        layer = nil
+        guard let item, let player, let captions else { return }
+        Task {
+            let before = captions.chosen
+            await captions.prepare()
+            guard self.item?.id == item.id else { return }
+            if captions.chosen != before || captions.list.map(\.key) != menu.map(\.key).filter({ !$0.isEmpty }) { await restart(item, player, fromPage: true) } else { player.play() }
+        }
     }
 
     // MARK: AirPlay

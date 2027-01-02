@@ -49,7 +49,7 @@ struct SanctuaryApp: App {
                             await state(); await Player.shared.labArrive(); await rest(3); await state(); say("LABSHOT \(item.file)-e"); await rest(3)
                             Presenter.top()?.dismiss(animated: false); await rest(3); continue
                         }
-                        _ = await v.seek(to: CMTime(seconds: 41, preferredTimescale: 600)); await rest(3); await state(); say("LABSHOT \(item.file)-b"); await rest(3)
+                        _ = await v.seek(to: CMTime(seconds: 21, preferredTimescale: 600)); await rest(3); await state(); say("LABSHOT \(item.file)-b"); await rest(3)
                         v.select(g.options[1], in: g); await rest(3); await state(); say("LABSHOT \(item.file)-c"); await rest(3)
                         v.select(nil, in: g); await rest(2); await state()
                         v.select(g.options.last, in: g); await rest(4); await state(); say("LABSHOT \(item.file)-d"); await rest(3)
@@ -61,7 +61,7 @@ struct SanctuaryApp: App {
                             }.joined(separator: " ")
                         }
                         say("   chain \(chain())")
-                        say("   page \(Player.shared.labPage != nil)"); Player.shared.labPage?.dismiss(animated: true)
+                        await Player.shared.labPick(1); say("   page \(Player.shared.labDone())"); await rest(2); say("LABSHOT \(item.file)-f")
                         for _ in 0..<5 { await rest(2); say("   chain \(chain())"); await state() }
                         Presenter.top()?.dismiss(animated: false); await rest(3); say("   closed \(!Player.shared.isOpen)")
                     }
