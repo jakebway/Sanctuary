@@ -1,0 +1,15 @@
+LAB Movies/09-bare.mp4
+   at 3.301203166 rate 2 menu ["English|English", "Second.1080p.Release|Second.1080p.Release", "Manage captions|Manage captions"] ticked English store aebcce3b8dcd3610c
+   at 3.435196916 rate 0 menu ["English|English", "Second.1080p.Release|Second.1080p.Release", "Manage captions|Manage captions"] ticked English store aebcce3b8dcd3610c
+LABSHOT page
+2027-01-02 04:51:35.369 Sanctuary[7199:28858] Warning: -[UITextInteractionAssistant selectionView] now returns nil with redesigned_text_cursor=on.
+LABSHOT confirm
+   chosen First.1080p.Release, can delete true
+   then Second.1080p.Release, 1 left 
+   page true
+   at 6.701510376 rate 2 menu ["English|English", "Manage captions|Manage captions"] ticked English store a518d867361634188
+LABSHOT second
+   then off, 0 left 
+   at 13.262633875 rate 2 menu ["Manage captions|Manage captions"] ticked none store off
+   closed true
+LAB done

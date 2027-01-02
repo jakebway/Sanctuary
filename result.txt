@@ -1,0 +1,19 @@
+    func playerViewController(_ playerViewController: AVPlayerViewController, failedToStartPictureInPictureWithError error: Error) { inPicture = false }
+** BUILD SUCCEEDED **
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/BackgroundKeeper.swift:66:14: warning: 'task' mutated after capture by sendable closure
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:163:120: warning: 'stringValue' was deprecated in iOS 16.0: Use load(.stringValue) instead
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:389:10: warning: main actor-isolated instance method 'playerViewControllerWillStartPictureInPicture' cannot be used to satisfy nonisolated requirement from protocol 'AVPlayerViewControllerDelegate'; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:390:10: warning: main actor-isolated instance method 'playerViewController(_:failedToStartPictureInPictureWithError:)' cannot be used to satisfy nonisolated requirement from protocol 'AVPlayerViewControllerDelegate'; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:391:10: warning: main actor-isolated instance method 'playerViewControllerDidStopPictureInPicture' cannot be used to satisfy nonisolated requirement from protocol 'AVPlayerViewControllerDelegate'; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Player.swift:393:10: warning: main actor-isolated instance method 'playerViewController(_:restoreUserInterfaceForPictureInPictureStopWithCompletionHandler:)' cannot be used to satisfy nonisolated requirement from protocol 'AVPlayerViewControllerDelegate'; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:1:1: warning: add '@preconcurrency' to suppress 'Sendable'-related warnings from module 'AVFoundation'
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:30: warning: reference to captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:230:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:30: warning: reference to captured var 'readers' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:231:38: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:232:72: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:234:54: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:235:21: warning: mutation of captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:64: warning: reference to captured var 'number' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:239:86: warning: mutation of captured var 'broken' in concurrently-executing code; this is an error in the Swift 6 language mode
+/Users/runner/work/Sanctuary/Sanctuary/Sanctuary/Core/Shrinker.swift:276:30: warning: capture of 'input' with non-sendable type 'AVAssetWriterInput' in a '@Sendable' closure
