@@ -37,12 +37,18 @@ struct SanctuaryApp: App {
                     }
                     await rest(12)
                     _ = try? await Engine.ask("POST", "/api/choices", "{\"caption-auto\": true, \"caption-language\": \"en\"}")
-                    for item in library.items.sorted(by: { $0.file < $1.file }) where item.file.contains("/13") || item.file.contains("/15") || item.file.contains("/08") {
+                    for item in library.items.sorted(by: { $0.file < $1.file }) where item.file.contains("/09") || item.file.contains("/13") || item.file.contains("/15") {
                         say("LAB \(item.file)")
                         Player.shared.open(item)
                         for _ in 0..<200 { await rest(0.1); if let p = Player.shared.lab, p.currentTime().seconds > 0.2, p.timeControlStatus == .playing { break } }
                         await rest(4); await state(); say("LABSHOT \(item.file)-a"); await rest(4)
-                        guard let v = Player.shared.lab?.currentItem, let g = try? await v.asset.loadMediaSelectionGroup(for: .legible), g.options.count > 1 else { Presenter.top()?.dismiss(animated: false); await rest(3); continue }
+                        guard let v = Player.shared.lab?.currentItem, let g = try? await v.asset.loadMediaSelectionGroup(for: .legible), g.options.count > 1 else {
+                            var srt = ""
+                            for i in stride(from: 0, to: 58, by: 2) { srt += String(format: "%d\n00:00:%02d,000 --> 00:00:%02d,000\nArrived %d to %d\n\n", i / 2 + 1, i, i + 2, i, i + 2) }
+                            do { _ = try await Engine.ask("POST", "/api/captions/\(item.id)?name=Movie.eng.srt", srt) } catch { say("   \(error)") }
+                            await state(); await Player.shared.labArrive(); await rest(3); await state(); say("LABSHOT \(item.file)-e"); await rest(3)
+                            Presenter.top()?.dismiss(animated: false); await rest(3); continue
+                        }
                         _ = await v.seek(to: CMTime(seconds: 41, preferredTimescale: 600)); await rest(3); await state(); say("LABSHOT \(item.file)-b"); await rest(3)
                         v.select(g.options[1], in: g); await rest(3); await state(); say("LABSHOT \(item.file)-c"); await rest(3)
                         v.select(nil, in: g); await rest(2); await state()

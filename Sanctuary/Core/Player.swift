@@ -25,12 +25,14 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
     private var menu: [ReelCaption] = [], menuVersion = 0 // the captions that the player knows about
     private var choosing: NSObjectProtocol?, route: NSObjectProtocol?
     private var onTV = false // over AirPlay
+    private var browsing = false // the page with all captions is open
     private var plain = false // the captions' way didn't work for this one
     private var paused = false // stays that way after starting again
     private static let more = "Find more captions"
 
     var lab: AVPlayer? { player }
     var labChosen: String { captions?.chosen?.key ?? "off" }
+    func labArrive() async { await captions?.load(search: false); await refresh() }
     static func labTitle(_ o: AVMediaSelectionOption) -> String? { title(o) }
     var isOpen: Bool { controller != nil }
 
@@ -118,7 +120,8 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
             for caption in captions.list {
                 var name = caption.label, n = 2
                 while !names.insert(name).inserted { name = "\(caption.label) \(n)"; n += 1 }
-                list.append(ReelCaption(key: caption.key, name: name, language: Language.plain(caption.lang), chosen: captions.chosen?.key == caption.key,
+                // The menu shows the language if it knows it, and then two in English would look the same.
+                list.append(ReelCaption(key: caption.key, name: name, language: name == caption.label ? Language.plain(caption.lang) : "", chosen: captions.chosen?.key == caption.key,
                                         apart: false, shift: captions.shift(of: caption)))
             }
             list.append(ReelCaption(key: "", name: Self.more, language: "", chosen: false, apart: true, shift: 0))
@@ -182,10 +185,12 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
 
     /// The same page as in the library, on top of the player.
     private func browse() {
-        guard let item, let controller, let captions else { return }
+        guard let item, let controller, let captions, !browsing else { return }
+        browsing = true
         player?.pause()
         let page = UIHostingController(rootView: CaptionsView(item: item) { [weak self] in
             Task { @MainActor in
+                self?.browsing = false
                 guard let self, let player = self.player, self.item?.id == item.id else { return }
                 let before = captions.chosen
                 await captions.prepare()
@@ -339,7 +344,7 @@ final class Player: NSObject, AVPlayerViewControllerDelegate {
         player?.pause()
         if let ears { player?.removeTimeObserver(ears) }
         for watch in [ended, choosing, route] { if let watch { NotificationCenter.default.removeObserver(watch) } }
-        (choosing, route, menu) = (nil, nil, [])
+        (choosing, route, menu, browsing) = (nil, nil, [], false)
         clock?.invalidate()
         player?.replaceCurrentItem(with: nil)
         wait.stopAnimating()
